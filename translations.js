@@ -707,6 +707,10 @@ const VERSE_TRANSLATIONS = {
         "AMP": "You have not chosen Me, but I have chosen you and I have appointed and placed and purposefully planted you, so that you would go and bear fruit and keep on bearing, and that your fruit will remain and be lasting, so that whatever you ask of the Father in My name [as My representative] He may give to you.",
         "NLT": "You didn’t choose me. I chose you. I appointed you to go and produce lasting fruit, so that the Father will give you whatever you ask for, using my name."
     },
+    "Psalm 73:23-28": {
+        "AMP": "Nevertheless I am continually with You; You have taken hold of my right hand. You will guide me with Your counsel, and afterward receive me to honor and glory. Whom have I in heaven [but You]? And besides You, I desire nothing on earth. My flesh and my heart may fail, but God is the rock and strength of my heart and my portion forever. For behold, those who are far from You will perish; You have destroyed all those who are unfaithful and have abandoned You. But as for me, it is good for me to draw near to God; I have made the Lord GOD my refuge and placed my trust in Him, that I may tell of all Your works.",
+        "NLT": "Yet I still belong to you; you hold my right hand. You guide me with your counsel, leading me to a glorious destiny. Whom have I in heaven but you? I desire you more than anything on earth. My health may fail, and my spirit may grow weak, but God remains the strength of my heart; he is mine forever. Those who desert him will perish, for you destroy those who abandon you. But as for me, how good it is to be near God! I have made the Sovereign LORD my shelter, and I will tell everyone about the wonderful things you do."
+    },
     "Matthew 5:3": {
         "AMP": "Blessed [spiritually prosperous, happy, to be admired] are the poor in spirit [those devoid of spiritual arrogance, those who regard themselves as insignificant], for theirs is the kingdom of heaven [both now and forever].",
         "NLT": "God blesses those who are poor and realize their need for him, for the Kingdom of Heaven is theirs."

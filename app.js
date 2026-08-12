@@ -660,6 +660,10 @@ var memoryVerses = [
     {
         reference: 'John 15:16',
         text: 'You did not choose me, but I chose you and appointed you so that you might go and bear fruit—fruit that will last—and so that whatever you ask in my name the Father will give you.'
+    },
+    {
+        reference: 'Psalm 73:23-28',
+        text: 'Yet I am always with you; you hold me by my right hand. You guide me with your counsel, and afterward you will take me into glory. Whom have I in heaven but you? And earth has nothing I desire besides you. My flesh and my heart may fail, but God is the strength of my heart and my portion forever. Those who are far from you will perish; you destroy all who are unfaithful to you. But as for me, it is good to be near God. I have made the Sovereign Lord my refuge; I will tell of all your deeds.'
     }
 ];
 
