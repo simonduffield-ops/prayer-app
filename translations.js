@@ -1075,6 +1075,38 @@ const VERSE_TRANSLATIONS = {
         "AMP": "For this reason, since the day we heard about it, we have not stopped praying for you, asking that you may be filled with the knowledge of His will in all spiritual wisdom and understanding, so that you will walk in a manner worthy of the Lord, to please Him in all respects, bearing fruit in every good work and growing in the knowledge of God; strengthened with all power, according to His glorious might, for the attaining of all steadfastness and patience; joyously giving thanks to the Father, who has qualified us to share in the inheritance of the saints in light.",
         "NLT": "So we have not stopped praying for you since we first heard about you. We ask God to give you complete knowledge of his will and to give you spiritual wisdom and understanding. Then the way you live will always honor and please the Lord, and your lives will produce every kind of good fruit. All the while, you will grow as you learn to know God better and better. We also pray that you will be strengthened with all his glorious power so you will have all the endurance and patience you need. May you be filled with joy, always thanking the Father. He has enabled you to share in the inheritance that belongs to his people, who live in the light."
     },
+    "Ephesians 1:17-19": {
+        "AMP": "I pray that the God of our Lord Jesus Christ, the Father of glory, may grant you a spirit of wisdom and revelation in the deep and intimate knowledge of Him. And I pray that the eyes of your heart may be enlightened, so that you will know and cherish the hope to which He has called you, the riches of His glorious inheritance in the saints, and what is the immeasurable greatness of His power toward us who believe.",
+        "NLT": "asking God, the glorious Father of our Lord Jesus Christ, to give you spiritual wisdom and insight so that you might grow in your knowledge of God. I pray that your hearts will be flooded with light so that you can understand the confident hope he has given to those he called—his holy people who are his rich and glorious inheritance. I also pray that you will understand the incredible greatness of God’s power for us who believe him."
+    },
+    "Matthew 6:9a": {
+        "AMP": "Our Father, who is in heaven",
+        "NLT": "Our Father in heaven"
+    },
+    "Matthew 6:9b": {
+        "AMP": "Hallowed be Your name",
+        "NLT": "May your name be kept holy"
+    },
+    "Matthew 6:10": {
+        "AMP": "Your kingdom come, Your will be done on earth as it is in heaven",
+        "NLT": "May your Kingdom come soon. May your will be done on earth, as it is in heaven"
+    },
+    "Matthew 6:11a": {
+        "AMP": "Give us this day our daily bread",
+        "NLT": "Give us today the food we need"
+    },
+    "Matthew 6:12": {
+        "AMP": "And forgive us our debts, as we have forgiven our debtors",
+        "NLT": "and forgive us our sins, as we have forgiven those who sin against us"
+    },
+    "Matthew 6:13": {
+        "AMP": "And do not lead us into temptation, but deliver us from evil",
+        "NLT": "And don’t let us yield to temptation, but rescue us from the evil one"
+    },
+    "Matthew 6:13b": {
+        "AMP": "For Yours is the kingdom and the power and the glory forever. Amen.",
+        "NLT": "For yours is the kingdom and the power and the glory forever. Amen."
+    },
     "Ephesians 3:14-21": {
         "AMP": "For this reason I bow my knees before the Father, from whom every family in heaven and on earth derives its name, that He would grant you, according to the riches of His glory, to be strengthened with power through His Spirit in the inner self, so that Christ may dwell in your hearts through faith; and that you, being rooted and grounded in love, may be able to comprehend with all the saints what is the width and length and height and depth, and to know the love of Christ which surpasses knowledge, that you may be filled to all the fullness of God. Now to Him who is able to do far more abundantly beyond all that we ask or think, according to the power that works within us, to Him be the glory in the church and in Christ Jesus to all generations forever and ever. Amen.",
         "NLT": "When I think of all this, I fall to my knees and pray to the Father, the Creator of everything in heaven and on earth. I pray that from his glorious, unlimited resources he will empower you with inner strength through his Spirit. Then Christ will make his home in your hearts as you trust in him. Your roots will grow down into God’s love and keep you strong. And may you have the power to understand, as all God’s people should, how wide, how long, how high, and how deep his love is. May you experience the love of Christ, though it is too great to understand fully. Then you will be made complete with all the fullness of life and power that comes from God. Now all glory to God, who is able, through his mighty power at work within us, to accomplish infinitely more than we might ask or think. Glory to him in the church and in Christ Jesus through all generations forever and ever! Amen."

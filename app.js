@@ -1329,13 +1329,13 @@ var prayerSetFallbacks = [
 
 function buildLordsPrayerCards() {
     var titles = [
-        'Our Father Who Is In Heaven',
-        'Hallowed Be Your Name',
-        'Your Kingdom Come, Your Will Be Done',
-        'Give Us This Day Our Daily Bread',
-        'Forgive Us As We Forgive Others',
-        'Lead Us Not Into Trial, Deliver Us From Evil',
-        'Listening Prayer'
+        { ref: 'Matthew 6:9a', niv: 'Our Father Who Is In Heaven' },
+        { ref: 'Matthew 6:9b', niv: 'Hallowed Be Your Name' },
+        { ref: 'Matthew 6:10', niv: 'Your Kingdom Come, Your Will Be Done' },
+        { ref: 'Matthew 6:11a', niv: 'Give Us This Day Our Daily Bread' },
+        { ref: 'Matthew 6:12', niv: 'Forgive Us As We Forgive Others' },
+        { ref: 'Matthew 6:13', niv: 'Lead Us Not Into Trial, Deliver Us From Evil' },
+        { ref: null, niv: 'Listening Prayer' }
     ];
     var subtitles = [
         'Approach, Worship, Adoration &amp; Surrender',
@@ -1365,7 +1365,8 @@ function buildLordsPrayerCards() {
         ''
     ];
 
-    return titles.map(function(title, i) {
+    return titles.map(function(line, i) {
+        var title = line.ref ? getVerseText(line.ref, line.niv) : line.niv;
         var daily = window._dailyPrayersetContent && window._dailyPrayersetContent[i + 1];
         var fb = prayerSetFallbacks[i];
         var ref = daily ? daily.reference : fb.ref;
@@ -1389,7 +1390,15 @@ function buildLordsPrayerCards() {
     });
 }
 
+function updateLordsPrayerClosing() {
+    var el = document.getElementById('prayerset-closing');
+    if (!el) return;
+    var niv = 'For Yours is the kingdom and the power and the glory forever. Amen.';
+    el.textContent = '\u201C' + getVerseText('Matthew 6:13b', niv) + '\u201D';
+}
+
 function initLordsPrayerFlashcard() {
+    updateLordsPrayerClosing();
     initStepFlashcard('prayerset', buildLordsPrayerCards());
 }
 
