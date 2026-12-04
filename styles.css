@@ -1328,12 +1328,6 @@ body.dark-mode strong {
 }
 
 /* --- Prayer sheet --- */
-.sheet-lead {
-    color: var(--text-secondary);
-    font-size: 0.95em;
-    margin: 4px 0 4px;
-}
-
 .sheet-toolbar {
     display: flex;
     justify-content: flex-end;
