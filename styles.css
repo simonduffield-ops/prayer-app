@@ -1334,8 +1334,14 @@ body.dark-mode strong {
     margin: 4px 0 4px;
 }
 
+.sheet-toolbar {
+    display: flex;
+    justify-content: flex-end;
+    margin: 12px 0 4px;
+}
+
 .sheet-tabs {
-    margin-top: 12px;
+    margin-top: 8px;
 }
 
 .sheet-heading {
@@ -1434,6 +1440,14 @@ body.dark-mode strong {
 }
 
 .sheet-row > .sheet-btn { margin-left: auto; }
+
+.sheet-row { cursor: text; }
+
+.sheet-row .sheet-input {
+    flex: 1 1 8em;
+}
+
+.sheet-row .sheet-btn[hidden] { display: none; }
 
 .sheet-badge {
     flex-shrink: 0;
