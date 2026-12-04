@@ -150,6 +150,14 @@
                     <svg class="tile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h16"/><path d="M6 8v9"/><path d="M12 8v9"/><path d="M18 8v9"/><path d="M4 20h16"/><path d="M12 3l7 5H5z"/></svg>
                     <span class="tile-name">Creeds</span>
                 </button>
+
+                <button type="button" class="tile tone-coral" data-tool="prayer-sheet" onclick="showTool('prayer-sheet')">
+                    <span class="tile-handle" aria-label="Drag to reorder" title="Drag to reorder">
+                        <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="5" cy="3.5" r="1.25"/><circle cx="11" cy="3.5" r="1.25"/><circle cx="5" cy="8" r="1.25"/><circle cx="11" cy="8" r="1.25"/><circle cx="5" cy="12.5" r="1.25"/><circle cx="11" cy="12.5" r="1.25"/></svg>
+                    </span>
+                    <svg class="tile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/></svg>
+                    <span class="tile-name">Prayer sheet</span>
+                </button>
             </div>
 
             <div class="appearance-row" id="appearance-toggle">
@@ -1364,6 +1372,23 @@
                 The heart of Jesus is gentle toward you. Let yourself be drawn to His loving kindness and humble presence.
             </div>
 
+        </div>
+
+        <!-- Prayer sheet -->
+        <div id="prayer-sheet-content" class="prayer-content">
+            <div class="prayer-banner">
+                <button class="prayer-banner-back" onclick="showMainMenu()" aria-label="Back">&#8592;</button>
+                <span class="prayer-banner-title">Prayer sheet</span>
+            </div>
+            <p class="sheet-lead">Each day, pray for three: your daily list, the person for today's day of the week, and the person for today's date. It can be as brief as brushing your teeth, and you can come back more than once in a day.</p>
+            <div class="prayer-selector sheet-tabs" role="tablist" aria-label="Prayer sheet sections">
+                <button type="button" class="prayer-tab active" role="tab" data-sheet="today" aria-selected="true" onclick="showPrayerSheetSection('today')">Today</button>
+                <button type="button" class="prayer-tab" role="tab" data-sheet="daily" aria-selected="false" onclick="showPrayerSheetSection('daily')">Daily</button>
+                <button type="button" class="prayer-tab" role="tab" data-sheet="weekly" aria-selected="false" onclick="showPrayerSheetSection('weekly')">Weekly</button>
+                <button type="button" class="prayer-tab" role="tab" data-sheet="monthly" aria-selected="false" onclick="showPrayerSheetSection('monthly')">Monthly</button>
+            </div>
+            <div id="prayer-sheet-panel"></div>
+            <p class="sheet-credit">Based on Rob Scott-Cook’s prayer sheet (Inspired podcast, October 2026).</p>
         </div>
     </div>
 

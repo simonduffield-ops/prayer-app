@@ -1326,3 +1326,179 @@ body.dark-mode strong {
         font-size: 1.1em;
     }
 }
+
+/* --- Prayer sheet --- */
+.sheet-lead {
+    color: var(--text-secondary);
+    font-size: 0.95em;
+    margin: 4px 0 4px;
+}
+
+.sheet-tabs {
+    margin-top: 12px;
+}
+
+.sheet-heading {
+    font-size: 1.05em;
+    font-weight: 700;
+    margin: 6px 0 0;
+}
+
+.sheet-help,
+.sheet-credit,
+.sheet-empty {
+    color: var(--text-secondary);
+    font-size: 0.92em;
+}
+
+.sheet-help { margin: 6px 0 12px; }
+
+.sheet-empty { margin: 8px 0; }
+
+.sheet-credit {
+    margin-top: 28px;
+    font-size: 0.78em;
+    color: var(--text-muted);
+}
+
+.sheet-today-card {
+    background: var(--bg-section);
+    border-radius: var(--radius-card);
+    padding: 14px 16px;
+    margin: 12px 0;
+}
+
+.sheet-kicker {
+    font-size: 0.72em;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    font-weight: 700;
+    color: var(--accent);
+    margin-bottom: 6px;
+}
+
+.sheet-names {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.sheet-names li {
+    font-family: var(--font-serif);
+    font-size: 1.15em;
+    padding: 6px 0;
+    border-bottom: 0.5px solid var(--border-subtle);
+}
+
+.sheet-names li:last-child { border-bottom: none; }
+
+.sheet-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 10px 0;
+    border-bottom: 0.5px solid var(--border-subtle);
+}
+
+.sheet-row-today {
+    background: var(--accent-bg);
+    border-radius: var(--radius-sm);
+    margin-left: -8px;
+    margin-right: -8px;
+    padding-left: 8px;
+    padding-right: 8px;
+}
+
+.sheet-row-label {
+    width: 7.2em;
+    flex-shrink: 0;
+    font-weight: 600;
+    font-size: 0.92em;
+}
+
+.sheet-row-text {
+    flex: 1 1 8em;
+    min-width: 0;
+    font-family: var(--font-serif);
+    font-size: 1.05em;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+}
+
+.sheet-row-actions {
+    display: flex;
+    gap: 6px;
+    margin-left: auto;
+    flex-shrink: 0;
+}
+
+.sheet-row > .sheet-btn { margin-left: auto; }
+
+.sheet-badge {
+    flex-shrink: 0;
+    font-size: 0.68em;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--accent);
+    background: var(--bg-card);
+    border-radius: var(--radius-pill);
+    padding: 2px 7px;
+}
+
+.sheet-edit,
+.sheet-composer {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    flex: 1;
+    min-width: 0;
+}
+
+.sheet-composer { margin-top: 14px; }
+
+.sheet-input {
+    flex: 1 1 140px;
+    min-width: 0;
+    font: inherit;
+    font-size: 1em;
+    padding: 8px 10px;
+    border: 1px solid var(--border-card);
+    border-radius: var(--radius-sm);
+    background: var(--bg-body);
+    color: var(--text-primary);
+}
+
+.sheet-input:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px var(--accent-bg);
+}
+
+.sheet-btn {
+    font: inherit;
+    font-size: 0.82em;
+    font-weight: 600;
+    padding: 7px 12px;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--border-card);
+    background: var(--bg-card);
+    color: var(--text-secondary);
+    cursor: pointer;
+}
+
+.sheet-btn:hover { background: var(--accent-bg); }
+
+.sheet-btn-primary {
+    background: var(--accent);
+    color: #fff;
+    border-color: transparent;
+}
+
+.sheet-btn-primary:hover { opacity: 0.9; background: var(--accent); }
+
+.sheet-btn-danger { color: var(--accent-coral); }
+
+#prayer-sheet-panel > .sheet-btn { margin: 0 0 8px; }
