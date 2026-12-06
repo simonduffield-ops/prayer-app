@@ -1990,7 +1990,6 @@ function renderPrayerSheetDaily(panel, data) {
     appendSheetToolbar(panel);
     appendEditTabs(panel);
     panel.appendChild(sheetEl('h2', 'sheet-heading', 'Daily'));
-    panel.appendChild(sheetEl('p', 'sheet-help', 'Three prayers for every day.'));
     renderSlotRows(panel, 3, 0, function(i) {
         return String(i + 1);
     }, function(key) {
@@ -2034,7 +2033,6 @@ function renderPrayerSheetWeekly(panel, data) {
     appendSheetToolbar(panel);
     appendEditTabs(panel);
     panel.appendChild(sheetEl('h2', 'sheet-heading', 'Weekly'));
-    panel.appendChild(sheetEl('p', 'sheet-help', 'One prayer for each weekday.'));
     renderSlotRows(panel, 7, 0, function(i) {
         return SHEET_DAY_NAMES[i];
     }, function(key) {
@@ -2048,7 +2046,6 @@ function renderPrayerSheetThings(panel, data) {
     appendSheetToolbar(panel);
     appendEditTabs(panel);
     panel.appendChild(sheetEl('h2', 'sheet-heading', 'Things'));
-    panel.appendChild(sheetEl('p', 'sheet-help', 'Add as many as you need.'));
     if (!data.things.length) {
         panel.appendChild(sheetEl('p', 'sheet-empty', 'No things yet.'));
     }
@@ -2078,7 +2075,6 @@ function renderPrayerSheetMonthly(panel, data) {
     appendSheetToolbar(panel);
     appendEditTabs(panel);
     panel.appendChild(sheetEl('h2', 'sheet-heading', 'Days of the month'));
-    panel.appendChild(sheetEl('p', 'sheet-help', 'One prayer for each date, 1–31. On a short month’s last day, include the missing dates.'));
     if (today.extra.length) {
         panel.appendChild(sheetEl('p', 'sheet-help', 'Today also includes the ' +
             today.extra.map(function(date) { return String(date); }).join(', ') + '.'));
