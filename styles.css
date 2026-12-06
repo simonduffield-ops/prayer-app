@@ -1327,7 +1327,7 @@ body.dark-mode strong {
     }
 }
 
-/* --- Prayer sheet --- */
+/* --- Prayer list --- */
 .sheet-toolbar {
     display: flex;
     justify-content: flex-end;
@@ -1416,6 +1416,8 @@ body.dark-mode strong {
     font-weight: 600;
     font-size: 0.92em;
 }
+
+.sheet-row-label-short { width: 1.6em; }
 
 .sheet-row-text {
     flex: 1 1 8em;

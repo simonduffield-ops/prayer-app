@@ -1778,17 +1778,17 @@ function initializeTileGrid() {
 
 
 
-// ── Prayer sheet ─────────────────────────────────────────────────────────────
+// ── Prayer list ──────────────────────────────────────────────────────────────
 
 var PRAYER_SHEET_KEY = 'prayerSheet';
 var SHEET_DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 var prayerSheetMode = 'today';
 var prayerSheetSection = 'daily';
-var prayerSheetEditing = null;
+var prayerSheetFocusId = null;
 var prayerSheetBound = false;
 
 function emptyPrayerSheet() {
-    return { daily: [], weekly: {}, monthly: {} };
+    return { daily: ['', '', ''], weekly: {}, monthly: {}, things: [] };
 }
 
 function loadPrayerSheet() {
@@ -1796,12 +1796,29 @@ function loadPrayerSheet() {
         var saved = JSON.parse(localStorage.getItem(PRAYER_SHEET_KEY));
         if (!saved || typeof saved !== 'object') return emptyPrayerSheet();
         var data = emptyPrayerSheet();
+        var migrated = false;
         if (Array.isArray(saved.daily)) {
-            saved.daily.forEach(function(item) {
-                if (item && typeof item.text === 'string' && item.text.trim() && typeof item.id === 'string') {
-                    data.daily.push({ id: item.id, text: item.text.trim() });
-                }
+            var oldObjects = saved.daily.some(function(item) {
+                return item && typeof item === 'object';
             });
+            if (oldObjects) {
+                migrated = true;
+                var slot = 0;
+                saved.daily.forEach(function(item) {
+                    var text = item && typeof item.text === 'string' ? item.text.trim() : '';
+                    if (!text) return;
+                    if (slot < 3) {
+                        data.daily[slot] = text;
+                        slot++;
+                    } else {
+                        data.things.push({ id: (item && item.id) || sheetNewId(), text: text });
+                    }
+                });
+            } else {
+                for (var i = 0; i < 3; i++) {
+                    if (typeof saved.daily[i] === 'string') data.daily[i] = saved.daily[i].trim();
+                }
+            }
         }
         if (saved.weekly && typeof saved.weekly === 'object') {
             for (var d = 0; d < 7; d++) {
@@ -1815,6 +1832,16 @@ function loadPrayerSheet() {
                 if (typeof monthText === 'string' && monthText.trim()) data.monthly[String(date)] = monthText.trim();
             }
         }
+        if (Array.isArray(saved.things)) {
+            saved.things.forEach(function(item) {
+                if (!item || typeof item.id !== 'string') return;
+                data.things.push({
+                    id: item.id,
+                    text: typeof item.text === 'string' ? item.text.trim() : ''
+                });
+            });
+        }
+        if (migrated) savePrayerSheet(data);
         return data;
     } catch (e) {
         return emptyPrayerSheet();
@@ -1864,32 +1891,6 @@ function sheetButton(label, className, action, attrs) {
     return btn;
 }
 
-function sheetEditForm(formName, attrs, value, labelText, placeholder) {
-    var form = document.createElement('form');
-    form.className = 'sheet-edit';
-    form.setAttribute('data-form', formName);
-    Object.keys(attrs).forEach(function(key) {
-        form.setAttribute(key, attrs[key]);
-    });
-    if (labelText) form.appendChild(sheetEl('span', 'sheet-row-label', labelText));
-    var input = document.createElement('input');
-    input.className = 'sheet-input';
-    input.name = 'text';
-    input.type = 'text';
-    input.maxLength = 200;
-    input.placeholder = placeholder || 'A person or situation';
-    input.setAttribute('aria-label', labelText || placeholder || 'Prayer');
-    input.value = value || '';
-    input.required = true;
-    form.appendChild(input);
-    form.appendChild(sheetButton('Save', 'sheet-btn sheet-btn-primary', 'submit-proxy'));
-    var saveBtn = form.lastChild;
-    saveBtn.type = 'submit';
-    saveBtn.removeAttribute('data-action');
-    form.appendChild(sheetButton('Cancel', 'sheet-btn', 'cancel'));
-    return form;
-}
-
 function appendTodayCard(parent, kicker, names, emptyText) {
     var card = sheetEl('section', 'sheet-today-card');
     card.appendChild(sheetEl('div', 'sheet-kicker', kicker));
@@ -1919,7 +1920,7 @@ function appendEditTabs(panel) {
     var tabs = sheetEl('div', 'prayer-selector sheet-tabs');
     tabs.setAttribute('role', 'tablist');
     tabs.setAttribute('aria-label', 'Edit prayer lists');
-    ['daily', 'weekly', 'monthly'].forEach(function(section) {
+    ['daily', 'weekly', 'monthly', 'things'].forEach(function(section) {
         var label = section.charAt(0).toUpperCase() + section.slice(1);
         var tab = sheetButton(label, 'prayer-tab' + (prayerSheetSection === section ? ' active' : ''), 'show-section', {
             'data-section': section,
@@ -1934,7 +1935,7 @@ function appendEditTabs(panel) {
 function renderPrayerSheetToday(panel, data) {
     var today = sheetToday();
     appendSheetToolbar(panel);
-    var dailyNames = data.daily.map(function(item) { return item.text; });
+    var dailyNames = data.daily.filter(function(text) { return text; });
     appendTodayCard(panel, 'Daily', dailyNames, 'No one on your daily list yet.');
 
     var weekName = data.weekly[String(today.weekday)];
@@ -1955,6 +1956,9 @@ function renderPrayerSheetToday(panel, data) {
     var monthKicker = 'Monthly · ' + today.date;
     var monthEmpty = 'No one for the ' + today.date + ordinalSuffix(today.date) + ' yet.';
     appendTodayCard(panel, monthKicker, monthNames, monthEmpty);
+
+    var thingNames = data.things.map(function(item) { return item.text; }).filter(function(text) { return text; });
+    appendTodayCard(panel, 'Things', thingNames, 'Nothing on your things list yet.');
 
     if (today.extra.length) {
         var note = sheetEl('p', 'sheet-help');
@@ -1986,43 +1990,14 @@ function renderPrayerSheetDaily(panel, data) {
     appendSheetToolbar(panel);
     appendEditTabs(panel);
     panel.appendChild(sheetEl('h2', 'sheet-heading', 'Daily'));
-    panel.appendChild(sheetEl('p', 'sheet-help', 'One person or situation you pray for every day. Add more as the list grows.'));
-
-    if (!data.daily.length) {
-        panel.appendChild(sheetEl('p', 'sheet-empty', 'Your daily list is empty.'));
-    }
-
-    data.daily.forEach(function(item) {
-        var row = sheetEl('div', 'sheet-row');
-        if (prayerSheetEditing && prayerSheetEditing.kind === 'daily' && prayerSheetEditing.id === item.id) {
-            row.appendChild(sheetEditForm('daily-edit', { 'data-id': item.id }, item.text, '', 'A person or situation'));
-        } else {
-            row.appendChild(sheetEl('span', 'sheet-row-text', item.text));
-            var actions = sheetEl('div', 'sheet-row-actions');
-            actions.appendChild(sheetButton('Edit', 'sheet-btn', 'edit-daily', { 'data-id': item.id, 'aria-label': 'Edit ' + item.text }));
-            actions.appendChild(sheetButton('Remove', 'sheet-btn sheet-btn-danger', 'remove-daily', { 'data-id': item.id, 'aria-label': 'Remove ' + item.text }));
-            row.appendChild(actions);
-        }
-        panel.appendChild(row);
+    panel.appendChild(sheetEl('p', 'sheet-help', 'Three prayers for every day.'));
+    renderSlotRows(panel, 3, 0, function(i) {
+        return String(i + 1);
+    }, function(key) {
+        return data.daily[Number(key)] || '';
+    }, 'daily', function() {
+        return false;
     });
-
-    if (!(prayerSheetEditing && prayerSheetEditing.kind === 'daily' && prayerSheetEditing.id === 'new')) {
-        var add = document.createElement('form');
-        add.className = 'sheet-composer';
-        add.setAttribute('data-form', 'daily-new');
-        var input = document.createElement('input');
-        input.className = 'sheet-input';
-        input.name = 'text';
-        input.type = 'text';
-        input.maxLength = 200;
-        input.placeholder = 'Add a person or situation';
-        input.setAttribute('aria-label', 'New daily prayer');
-        add.appendChild(input);
-        var addBtn = sheetEl('button', 'sheet-btn sheet-btn-primary', 'Add');
-        addBtn.type = 'submit';
-        add.appendChild(addBtn);
-        panel.appendChild(add);
-    }
 }
 
 function renderSlotRows(panel, count, startAt, labelFor, valueFor, kind, isToday) {
@@ -2032,7 +2007,7 @@ function renderSlotRows(panel, count, startAt, labelFor, valueFor, kind, isToday
         var label = labelFor(i);
         var today = isToday(i);
         var row = sheetEl('div', 'sheet-row' + (today ? ' sheet-row-today' : ''));
-        row.appendChild(sheetEl('span', 'sheet-row-label', label));
+        row.appendChild(sheetEl('span', 'sheet-row-label' + (kind === 'daily' ? ' sheet-row-label-short' : ''), label));
         if (today) row.appendChild(sheetEl('span', 'sheet-badge', 'Today'));
         var input = document.createElement('input');
         input.className = 'sheet-input';
@@ -2044,8 +2019,8 @@ function renderSlotRows(panel, count, startAt, labelFor, valueFor, kind, isToday
         input.setAttribute('data-key', key);
         input.value = value;
         row.appendChild(input);
-        var removeLabel = kind === 'weekly' ? 'Remove ' + label : 'Remove the ' + i + ordinalSuffix(i);
-        var removeAttrs = kind === 'weekly' ? { 'data-day': key } : { 'data-date': key };
+        var removeLabel = kind === 'weekly' ? 'Remove ' + label : (kind === 'daily' ? 'Clear daily prayer ' + label : 'Remove the ' + i + ordinalSuffix(i));
+        var removeAttrs = kind === 'weekly' ? { 'data-day': key } : (kind === 'daily' ? { 'data-index': key } : { 'data-date': key });
         removeAttrs['aria-label'] = removeLabel;
         var removeBtn = sheetButton('Remove', 'sheet-btn sheet-btn-danger', 'clear-' + kind, removeAttrs);
         if (!value) removeBtn.hidden = true;
@@ -2059,7 +2034,7 @@ function renderPrayerSheetWeekly(panel, data) {
     appendSheetToolbar(panel);
     appendEditTabs(panel);
     panel.appendChild(sheetEl('h2', 'sheet-heading', 'Weekly'));
-    panel.appendChild(sheetEl('p', 'sheet-help', 'A different person or situation for each day of the week.'));
+    panel.appendChild(sheetEl('p', 'sheet-help', 'One prayer for each weekday.'));
     renderSlotRows(panel, 7, 0, function(i) {
         return SHEET_DAY_NAMES[i];
     }, function(key) {
@@ -2069,15 +2044,44 @@ function renderPrayerSheetWeekly(panel, data) {
     });
 }
 
+function renderPrayerSheetThings(panel, data) {
+    appendSheetToolbar(panel);
+    appendEditTabs(panel);
+    panel.appendChild(sheetEl('h2', 'sheet-heading', 'Things'));
+    panel.appendChild(sheetEl('p', 'sheet-help', 'Add as many as you need.'));
+    if (!data.things.length) {
+        panel.appendChild(sheetEl('p', 'sheet-empty', 'No things yet.'));
+    }
+    data.things.forEach(function(item) {
+        var row = sheetEl('div', 'sheet-row');
+        var input = document.createElement('input');
+        input.className = 'sheet-input';
+        input.type = 'text';
+        input.maxLength = 200;
+        input.placeholder = 'A person, situation, or thing';
+        input.setAttribute('aria-label', item.text ? 'Edit ' + item.text : 'New thing');
+        input.setAttribute('data-slot', 'things');
+        input.setAttribute('data-key', item.id);
+        input.value = item.text;
+        row.appendChild(input);
+        row.appendChild(sheetButton('Remove', 'sheet-btn sheet-btn-danger', 'remove-thing', {
+            'data-id': item.id,
+            'aria-label': 'Remove ' + (item.text || 'thing')
+        }));
+        panel.appendChild(row);
+    });
+    panel.appendChild(sheetButton('Add', 'sheet-btn sheet-btn-primary', 'add-thing'));
+}
+
 function renderPrayerSheetMonthly(panel, data) {
     var today = sheetToday();
     appendSheetToolbar(panel);
     appendEditTabs(panel);
     panel.appendChild(sheetEl('h2', 'sheet-heading', 'Days of the month'));
-    panel.appendChild(sheetEl('p', 'sheet-help', 'A different person or situation for each date, 1 to 31. On the last day of a shorter month, also pray for the dates that month does not have.'));
+    panel.appendChild(sheetEl('p', 'sheet-help', 'One prayer for each date, 1–31. On a short month’s last day, include the missing dates.'));
     if (today.extra.length) {
-        panel.appendChild(sheetEl('p', 'sheet-help', 'Today is the last day of the month, so the ' +
-            today.extra.map(function(date) { return String(date); }).join(', ') + ' are part of today as well.'));
+        panel.appendChild(sheetEl('p', 'sheet-help', 'Today also includes the ' +
+            today.extra.map(function(date) { return String(date); }).join(', ') + '.'));
     }
     panel.appendChild(sheetButton('Jump to today', 'sheet-btn', 'jump-today'));
     renderSlotRows(panel, 31, 1, function(i) {
@@ -2103,51 +2107,67 @@ function renderPrayerSheet() {
     if (prayerSheetMode === 'edit' && prayerSheetSection === 'daily') renderPrayerSheetDaily(panel, data);
     else if (prayerSheetMode === 'edit' && prayerSheetSection === 'weekly') renderPrayerSheetWeekly(panel, data);
     else if (prayerSheetMode === 'edit' && prayerSheetSection === 'monthly') renderPrayerSheetMonthly(panel, data);
+    else if (prayerSheetMode === 'edit' && prayerSheetSection === 'things') renderPrayerSheetThings(panel, data);
     else renderPrayerSheetToday(panel, data);
 
-    var input = panel.querySelector('.sheet-edit .sheet-input');
-    if (input) {
-        input.focus();
-        var len = input.value.length;
-        input.setSelectionRange(len, len);
+    if (prayerSheetFocusId) {
+        var input = panel.querySelector('input[data-key="' + prayerSheetFocusId + '"]');
+        prayerSheetFocusId = null;
+        if (input) {
+            input.focus();
+            var len = input.value.length;
+            input.setSelectionRange(len, len);
+        }
     }
 }
 
 function showPrayerSheetSection(section) {
-    if (section !== 'daily' && section !== 'weekly' && section !== 'monthly') return;
+    if (section !== 'daily' && section !== 'weekly' && section !== 'monthly' && section !== 'things') return;
     prayerSheetMode = 'edit';
     prayerSheetSection = section;
-    prayerSheetEditing = null;
     renderPrayerSheet();
 }
 
 function persistSlotInput(input) {
     var kind = input.getAttribute('data-slot');
     var key = input.getAttribute('data-key');
-    if ((kind !== 'weekly' && kind !== 'monthly') || !key) return;
+    if (!key || (kind !== 'daily' && kind !== 'weekly' && kind !== 'monthly' && kind !== 'things')) return;
     var text = (input.value || '').trim();
     if (input.value !== text) input.value = text;
     var data = loadPrayerSheet();
-    var bucket = kind === 'weekly' ? data.weekly : data.monthly;
-    if (text) bucket[key] = text;
-    else delete bucket[key];
+    if (kind === 'daily') {
+        var index = Number(key);
+        if (index < 0 || index > 2) return;
+        data.daily[index] = text;
+    } else if (kind === 'things') {
+        var found = false;
+        data.things.forEach(function(item) {
+            if (item.id === key) {
+                item.text = text;
+                found = true;
+            }
+        });
+        if (!found) return;
+    } else {
+        var bucket = kind === 'weekly' ? data.weekly : data.monthly;
+        if (text) bucket[key] = text;
+        else delete bucket[key];
+    }
     savePrayerSheet(data);
+    if (kind === 'things') return;
     var row = input.closest('.sheet-row');
     var removeBtn = row && row.querySelector('.sheet-btn-danger');
     if (removeBtn) removeBtn.hidden = !text;
 }
 
 function prayerSheetAction(action, source) {
-    var data = loadPrayerSheet();
     if (action === 'start-editing') {
         prayerSheetMode = 'edit';
-        prayerSheetEditing = null;
         renderPrayerSheet();
         return;
     }
     if (action === 'done-editing') {
         prayerSheetMode = 'today';
-        prayerSheetEditing = null;
         renderPrayerSheet();
         return;
     }
@@ -2155,30 +2175,35 @@ function prayerSheetAction(action, source) {
         showPrayerSheetSection(source.getAttribute('data-section'));
         return;
     }
-    if (action === 'cancel') {
-        prayerSheetEditing = null;
-        renderPrayerSheet();
-        return;
-    }
     if (action === 'jump-today') {
         var row = document.querySelector('#prayer-sheet-panel .sheet-row-today');
         if (row) row.scrollIntoView({ behavior: 'smooth', block: 'center' });
         return;
     }
-    if (action === 'edit-daily') {
-        prayerSheetEditing = { kind: 'daily', id: source.getAttribute('data-id') };
-        renderPrayerSheet();
-        return;
-    }
-    if (action === 'remove-daily') {
-        var removeId = source.getAttribute('data-id');
-        data.daily = data.daily.filter(function(item) { return item.id !== removeId; });
+    if (action === 'add-thing') {
+        var panel = document.getElementById('prayer-sheet-panel');
+        flushSheetSlots(panel);
+        var data = loadPrayerSheet();
+        var id = sheetNewId();
+        data.things.push({ id: id, text: '' });
         savePrayerSheet(data);
-        if (prayerSheetEditing && prayerSheetEditing.id === removeId) prayerSheetEditing = null;
+        prayerSheetFocusId = id;
         renderPrayerSheet();
         return;
     }
-    if (action === 'clear-weekly' || action === 'clear-monthly') {
+    if (action === 'remove-thing') {
+        var thingId = source.getAttribute('data-id');
+        var thingRow = source.closest('.sheet-row');
+        if (thingRow) thingRow.remove();
+        var listPanel = document.getElementById('prayer-sheet-panel');
+        flushSheetSlots(listPanel);
+        var fresh = loadPrayerSheet();
+        fresh.things = fresh.things.filter(function(item) { return item.id !== thingId; });
+        savePrayerSheet(fresh);
+        renderPrayerSheet();
+        return;
+    }
+    if (action === 'clear-daily' || action === 'clear-weekly' || action === 'clear-monthly') {
         var slotRow = source.closest('.sheet-row');
         var slotInput = slotRow && slotRow.querySelector('input[data-slot]');
         if (!slotInput) return;
@@ -2188,41 +2213,8 @@ function prayerSheetAction(action, source) {
     }
 }
 
-function prayerSheetSave(form) {
-    var text = (form.elements.text.value || '').trim();
-    var kind = form.getAttribute('data-form');
-    var data = loadPrayerSheet();
-    if (kind === 'daily-new') {
-        if (!text) return;
-        data.daily.push({ id: sheetNewId(), text: text });
-    } else if (kind === 'daily-edit') {
-        var id = form.getAttribute('data-id');
-        if (!text) {
-            data.daily = data.daily.filter(function(item) { return item.id !== id; });
-        } else {
-            data.daily.forEach(function(item) {
-                if (item.id === id) item.text = text;
-            });
-        }
-    } else if (kind === 'weekly') {
-        var day = form.getAttribute('data-day');
-        if (text) data.weekly[day] = text;
-        else delete data.weekly[day];
-    } else if (kind === 'monthly') {
-        var date = form.getAttribute('data-date');
-        if (text) data.monthly[date] = text;
-        else delete data.monthly[date];
-    } else {
-        return;
-    }
-    savePrayerSheet(data);
-    prayerSheetEditing = null;
-    renderPrayerSheet();
-}
-
 function initPrayerSheet() {
     prayerSheetMode = 'today';
-    prayerSheetEditing = null;
     var panel = document.getElementById('prayer-sheet-panel');
     if (panel && !prayerSheetBound) {
         panel.addEventListener('click', function(e) {
@@ -2241,26 +2233,15 @@ function initPrayerSheet() {
             persistSlotInput(e.target);
         });
         panel.addEventListener('input', function(e) {
-            if (!e.target || !e.target.getAttribute || !e.target.getAttribute('data-slot')) return;
+            if (!e.target || !e.target.getAttribute || e.target.getAttribute('data-slot') !== 'daily' && e.target.getAttribute('data-slot') !== 'weekly' && e.target.getAttribute('data-slot') !== 'monthly') return;
             var row = e.target.closest('.sheet-row');
             var removeBtn = row && row.querySelector('.sheet-btn-danger');
             if (removeBtn) removeBtn.hidden = !(e.target.value || '').trim();
-        });
-        panel.addEventListener('submit', function(e) {
-            if (!e.target || !e.target.getAttribute || !e.target.getAttribute('data-form')) return;
-            e.preventDefault();
-            prayerSheetSave(e.target);
         });
         panel.addEventListener('keydown', function(e) {
             if (e.key === 'Enter' && e.target && e.target.getAttribute && e.target.getAttribute('data-slot')) {
                 e.preventDefault();
                 e.target.blur();
-                return;
-            }
-            if (e.key === 'Escape' && prayerSheetEditing) {
-                e.preventDefault();
-                prayerSheetEditing = null;
-                renderPrayerSheet();
             }
         });
         prayerSheetBound = true;
