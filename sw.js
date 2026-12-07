@@ -1,10 +1,11 @@
-const CACHE_NAME = 'prayer-tools-v2.5.18';
+const CACHE_NAME = 'prayer-tools-v2.5.19';
 const urlsToCache = [
     './',
     './index.html',
     './styles.css',
-    './app.js?v=2.5.18',
-    './content.js?v=2.5.18',
+    './app.js?v=2.5.19',
+    './content.js?v=2.5.19',
+    './styles.css?v=2.5.19',
     './manifest.json',
     './apple-touch-icon.png',
     './favicon.ico',

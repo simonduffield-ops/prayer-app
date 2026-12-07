@@ -67,7 +67,7 @@ function formatRef(reference) {
     const base = normalizeRef(reference);
     const authorMatch = reference.match(/,\s*(Paul|The Early Church|John|Jude|Peter)$/i);
     const suffix = authorMatch ? ', ' + authorMatch[1] : '';
-    return base + suffix;
+    return base + suffix + ' \u00b7 ' + translation;
 }
 
 function renderExamenVerse(rawVerse, elementId) {
@@ -377,6 +377,13 @@ function showTool(tool) {
         initPrayerTime();
     }
     syncPrayerTimeChrome(tool);
+    placeTranslationPicker(tool);
+    var back = document.querySelector('#' + tool + '-content .prayer-banner-back');
+    if (back && !prayerTimeOrigin) {
+        var toLibrary = homeView === 'library';
+        back.textContent = toLibrary ? '\u2190 All tools' : '\u2190 Today';
+        back.setAttribute('aria-label', toLibrary ? 'Back to all tools' : 'Back to Today');
+    }
 }
 
 function showCreed(creed, e) {
@@ -1151,13 +1158,151 @@ function showMainMenu() {
         showTool('prayer-time');
         return;
     }
+    if (todayOriginTool) {
+        markTodayTool(todayOriginTool);
+        todayOriginTool = null;
+    }
     prayerTimeOpened = {};
     clearPrayerTimeChrome();
     document.getElementById('main-menu').style.display = '';
     document.querySelectorAll('.prayer-content').forEach(function(content) {
         content.classList.remove('active');
     });
+    placeTranslationPicker(null);
+    showHomeView(homeView);
+    renderToday();
     window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+var homeView = 'today';
+var todayOriginTool = null;
+var TODAY_PROGRESS_KEY = 'todayProgress';
+
+function todayKey() {
+    var d = new Date();
+    return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+}
+
+function loadTodayProgress() {
+    try {
+        var saved = JSON.parse(localStorage.getItem(TODAY_PROGRESS_KEY));
+        if (!saved || saved.date !== todayKey() || !Array.isArray(saved.tools)) {
+            return { date: todayKey(), tools: [] };
+        }
+        return saved;
+    } catch (e) {
+        return { date: todayKey(), tools: [] };
+    }
+}
+
+function markTodayTool(tool) {
+    var progress = loadTodayProgress();
+    if (progress.tools.indexOf(tool) === -1) progress.tools.push(tool);
+    localStorage.setItem(TODAY_PROGRESS_KEY, JSON.stringify(progress));
+}
+
+function showHomeView(view) {
+    homeView = view === 'library' ? 'library' : 'today';
+    var today = document.getElementById('today-view');
+    var library = document.getElementById('library-view');
+    if (today) today.hidden = homeView !== 'today';
+    if (library) library.hidden = homeView !== 'library';
+}
+
+function placeTranslationPicker(tool) {
+    var select = document.getElementById('translation-select');
+    var header = document.getElementById('app-header');
+    var slot = document.getElementById('translation-home-slot');
+    if (!select || !header || !slot) return;
+    if (!tool) {
+        slot.appendChild(select);
+        header.hidden = false;
+        return;
+    }
+    var banner = document.querySelector('#' + tool + '-content .prayer-banner');
+    if (banner) banner.appendChild(select);
+    header.hidden = true;
+}
+
+function openTodayStep(step) {
+    prayerTimeOrigin = null;
+    todayOriginTool = step.tool;
+    showTool(step.tool);
+}
+
+function renderToday() {
+    var list = document.getElementById('today-steps');
+    var eyebrow = document.getElementById('today-weekday');
+    if (!list) return;
+    if (eyebrow) {
+        eyebrow.textContent = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][new Date().getDay()];
+    }
+    var data = loadPrayerTime();
+    var done = loadTodayProgress().tools;
+    list.replaceChildren();
+    if (!data.steps.length) {
+        var empty = document.createElement('p');
+        empty.className = 'today-empty';
+        empty.textContent = 'Add steps in Prayer Time, under All tools.';
+        list.appendChild(empty);
+        return;
+    }
+    var continueSet = false;
+    data.steps.forEach(function(step, index) {
+        var name = prayerTimeToolName(step.tool);
+        var isDone = done.indexOf(step.tool) !== -1;
+        var button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'today-step' + (isDone ? ' is-done' : '');
+        button.setAttribute('aria-label', isDone ? name + ', done' : 'Open ' + name);
+        var num = document.createElement('span');
+        num.className = 'today-num';
+        num.textContent = String(index + 1);
+        var copy = document.createElement('span');
+        copy.className = 'today-step-copy';
+        var title = document.createElement('span');
+        title.className = 'today-step-name';
+        title.textContent = name;
+        copy.appendChild(title);
+        if (isDone) {
+            var hint = document.createElement('span');
+            hint.className = 'today-step-hint';
+            hint.textContent = 'Done';
+            copy.appendChild(hint);
+        }
+        button.appendChild(num);
+        button.appendChild(copy);
+        if (!isDone && !continueSet) {
+            var go = document.createElement('span');
+            go.className = 'today-go';
+            go.textContent = 'Continue';
+            button.appendChild(go);
+            continueSet = true;
+        }
+        button.addEventListener('click', function() { openTodayStep(step); });
+        list.appendChild(button);
+    });
+}
+
+function initHome() {
+    renderToday();
+    showHomeView('today');
+    var all = document.getElementById('show-all-tools');
+    var back = document.getElementById('library-back');
+    var rearrange = document.getElementById('rearrange-tools');
+    if (all) all.addEventListener('click', function() { showHomeView('library'); });
+    if (back) back.addEventListener('click', function() {
+        var grid = document.querySelector('.tile-grid');
+        if (grid) grid.classList.remove('rearranging');
+        if (rearrange) rearrange.textContent = 'Rearrange';
+        showHomeView('today');
+    });
+    if (rearrange) rearrange.addEventListener('click', function() {
+        var grid = document.querySelector('.tile-grid');
+        if (!grid) return;
+        var on = grid.classList.toggle('rearranging');
+        rearrange.textContent = on ? 'Done' : 'Rearrange';
+    });
 }
 
 function getRandomItem(array) {
@@ -2030,10 +2175,9 @@ function prayerTimeToolName(id) {
 function defaultPrayerTime() {
     return {
         steps: [
-            { id: 'pt-daily', tool: 'affirmation' },
             { id: 'pt-adoration', tool: 'adoration' },
-            { id: 'pt-list', tool: 'prayer-sheet' },
-            { id: 'pt-apostles', tool: 'apostolic' }
+            { id: 'pt-daily', tool: 'affirmation' },
+            { id: 'pt-list', tool: 'prayer-sheet' }
         ]
     };
 }
@@ -2055,6 +2199,7 @@ function loadPrayerTime() {
 
 function savePrayerTime(data) {
     localStorage.setItem(PRAYER_TIME_KEY, JSON.stringify(data));
+    renderToday();
 }
 
 function prayerTimeNewId() {
@@ -2285,6 +2430,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
         // Restore tile order and enable drag-to-reorder
         initializeTileGrid();
+        initHome();
 
         // Load daily content based on day of year (guarantees cycling through all content)
         loadDailyContent();
