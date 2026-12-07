@@ -112,10 +112,16 @@ function refreshTranslations() {
     var id = activeContent.id.replace('-content', '');
     renderToolContent(id);
 
-    if (id === 'lectio') initLectioFlashcard();
+    if (id === 'lectio') {
+        var lectioState = stepFlashcards.lectio;
+        initLectioFlashcard(lectioState ? lectioState.index : 0);
+    }
     else if (id === 'beatitudes') initBeatitudesFlashcard();
     else if (id === 'prayerset') initLordsPrayerFlashcard();
     else if (id === 'examen') initExamenFlashcard();
+    else if (id === 'meditation-questions') {
+        renderMeditationScripture();
+    }
     else if (id === 'memory-verses') {
         buildMemoryVerseIndex();
         var mvFlashcard = document.getElementById('memory-verses-flashcard-view');
@@ -287,7 +293,14 @@ function loadDailyContent() {
         tomorrow: daily.examen.tomorrow,
         closing: daily.examen.closing
     };
-    window._dailyLectio = { scripture: daily.lectio, focus: 'Focus Word: "' + daily.lectio.focus + '"<br><small>Carry this word with you today as a reminder of God\'s invitation.</small>' };
+    if (!(window._dailyLectio && window._dailyLectio.manual)) {
+        window._dailyLectio = {
+            scripture: daily.lectio,
+            focus: 'Focus Word: "' + daily.lectio.focus + '"<br><small>Carry this word with you today as a reminder of God\'s invitation.</small>',
+            manual: false
+        };
+    }
+    if (!window._dailyAdoration) window._dailyAdoration = daily.adoration;
     window._dailyPrayersetContent = {};
     for (var i = 1; i <= 7; i++) {
         window._dailyPrayersetContent[i] = daily.prayerset['movement' + i];
@@ -303,25 +316,9 @@ function renderToolContent(tool) {
         var closingEl = document.getElementById('examen-closing');
         if (closingEl) closingEl.textContent = daily.examen.closing;
     } else if (tool === 'lectio') {
-        var lectioText = getVerseText(daily.lectio.reference, daily.lectio.text);
-        var lectioRef = formatRef(daily.lectio.reference);
-        var lectioElement = document.getElementById('lectio-scripture');
-        if (lectioElement) {
-            var lectioButton = lectioElement.querySelector('.new-content-button');
-            lectioElement.textContent = '\u201C' + lectioText + '\u201D - ' + lectioRef;
-            if (lectioButton) lectioElement.appendChild(lectioButton);
-        }
-        var lectioFocusEl = document.getElementById('lectio-focus');
-        if (lectioFocusEl) lectioFocusEl.innerHTML = window._dailyLectio.focus;
+        renderLectioScripture();
     } else if (tool === 'adoration') {
-        var adorText = getVerseText(daily.adoration.reference, daily.adoration.text);
-        var adorRef = formatRef(daily.adoration.reference);
-        var adorationElement = document.getElementById('adoration-scripture');
-        if (adorationElement) {
-            var adorationButton = adorationElement.querySelector('.new-content-button');
-            adorationElement.textContent = '\u201C' + adorText + '\u201D - ' + adorRef;
-            if (adorationButton) adorationElement.appendChild(adorationButton);
-        }
+        renderAdorationScripture();
     } else if (tool === 'prayerset') {
         for (var j = 1; j <= 7; j++) {
             var movement = daily.prayerset['movement' + j];
@@ -553,63 +550,392 @@ function openApostolicCard(index) {
 
 // ── Memory Verses Flashcard ──────────────────────────────────────────────────
 
-var memoryVerses = [
-    {
-        reference: 'Psalm 37:3-4',
-        text: 'Trust in the Lord and do good; dwell in the land and enjoy safe pasture. Take delight in the Lord, and he will give you the desires of your heart.'
-    },
-    {
-        reference: 'Philippians 4:6-7',
-        text: 'Do not be anxious about anything, but in every situation, by prayer and petition, with thanksgiving, present your requests to God. And the peace of God, which transcends all understanding, will guard your hearts and your minds in Christ Jesus.'
-    },
-    {
-        reference: 'Psalm 57:1',
-        text: 'Have mercy on me, my God, have mercy on me, for in you I take refuge. I will take refuge in the shadow of your wings until the disaster has passed.'
-    },
-    {
-        reference: 'Romans 8:32',
-        text: 'He who did not spare his own Son, but gave him up for us all—how will he not also, along with him, graciously give us all things?'
-    },
-    {
-        reference: 'Colossians 1:28–29',
-        text: 'He is the one we proclaim, admonishing and teaching everyone with all wisdom, so that we may present everyone fully mature in Christ. To this end I strenuously contend with all the energy Christ so powerfully works in me.'
-    },
-    {
-        reference: '1 Kings 17:14',
-        text: 'For the jar of flour will not be used up and the jug of oil will not run dry until the day the Lord sends rain on the land.'
-    },
-    {
-        reference: '2 Corinthians 9:8',
-        text: 'And God is able to bless you abundantly, so that in all things at all times, having all that you need, you will abound in every good work.'
-    },
-    {
-        reference: 'Philippians 4:19',
-        text: 'And my God will meet all your needs according to the riches of his glory in Christ Jesus.'
-    },
-    {
-        reference: 'Ephesians 2:10',
-        text: 'For we are God\'s handiwork, created in Christ Jesus to do good works, which God prepared in advance for us to do.'
-    },
-    {
-        reference: 'John 15:16',
-        text: 'You did not choose me, but I chose you and appointed you so that you might go and bear fruit—fruit that will last—and so that whatever you ask in my name the Father will give you.'
-    },
-    {
-        reference: 'Psalm 73:23-28',
-        text: 'Yet I am always with you; you hold me by my right hand. You guide me with your counsel, and afterward you will take me into glory. Whom have I in heaven but you? And earth has nothing I desire besides you. My flesh and my heart may fail, but God is the strength of my heart and my portion forever. Those who are far from you will perish; you destroy all who are unfaithful to you. But as for me, it is good to be near God. I have made the Sovereign Lord my refuge; I will tell of all your deeds.'
+var memoryVerses = [];
+
+var BIBLE_LOOKUP_URL = 'https://table-bible.table-app.workers.dev/passage';
+var MEMORY_PREFS_KEY = 'memoryVersePrefs';
+var memoryAddBound = false;
+
+function loadMemoryPrefs() {
+    try {
+        var saved = JSON.parse(localStorage.getItem(MEMORY_PREFS_KEY));
+        if (!saved || typeof saved !== 'object') return { hidden: [], added: [] };
+        return {
+            hidden: Array.isArray(saved.hidden) ? saved.hidden : [],
+            added: Array.isArray(saved.added) ? saved.added : []
+        };
+    } catch (e) {
+        return { hidden: [], added: [] };
     }
-];
+}
+
+function saveMemoryPrefs(prefs) {
+    localStorage.setItem(MEMORY_PREFS_KEY, JSON.stringify(prefs));
+}
+
+function activeMemoryVerses() {
+    var prefs = loadMemoryPrefs();
+    var hidden = {};
+    prefs.hidden.forEach(function(ref) { hidden[scriptureKey(ref)] = true; });
+    var list = memoryVerses.filter(function(verse) {
+        return !hidden[scriptureKey(verse.reference)];
+    }).map(function(verse) {
+        return { reference: verse.reference, text: verse.text, custom: false };
+    });
+    prefs.added.forEach(function(verse) {
+        if (!verse || !verse.reference || !verse.verses) return;
+        list.push({
+            reference: verse.reference,
+            text: verse.verses.NIV || verse.verses.AMP || verse.verses.NLT || '',
+            verses: verse.verses,
+            copyrights: verse.copyrights || {},
+            custom: true
+        });
+    });
+    return list;
+}
+
+function memoryVerseText(verse) {
+    var translation = getCurrentTranslation();
+    if (verse.verses && verse.verses[translation]) return verse.verses[translation];
+    if (verse.custom && verse.text) return verse.text;
+    return getVerseText(verse.reference, verse.text);
+}
 
 function memoryVerseCards() {
-    return memoryVerses.map(function(verse) {
+    return activeMemoryVerses().map(function(verse) {
+        var translation = getCurrentTranslation();
+        var copy = verse.copyrights && verse.copyrights[translation];
+        var copyHtml = copy ? '<div class="memory-copyright">' + escapeHtml(copy) + '</div>' : '';
         return {
             title: formatRef(verse.reference),
-            body: escapeHtml(getVerseText(verse.reference, verse.text)).replace(/\n\n/g, '<br><br>')
+            body: escapeHtml(memoryVerseText(verse)).replace(/\n\n/g, '<br><br>') + copyHtml
         };
     });
 }
 
+function setMemoryStatus(message) {
+    var status = document.getElementById('memory-add-status');
+    if (status) status.textContent = message || '';
+}
+
+function removeMemoryVerse(verse) {
+    var prefs = loadMemoryPrefs();
+    if (verse.custom) {
+        prefs.added = prefs.added.filter(function(item) {
+            return scriptureKey(item.reference) !== scriptureKey(verse.reference);
+        });
+    } else if (prefs.hidden.indexOf(verse.reference) === -1) {
+        prefs.hidden.push(verse.reference);
+    }
+    saveMemoryPrefs(prefs);
+    buildMemoryVerseIndex();
+}
+
+function restoreMemoryVerse(reference) {
+    var prefs = loadMemoryPrefs();
+    prefs.hidden = prefs.hidden.filter(function(ref) { return ref !== reference; });
+    saveMemoryPrefs(prefs);
+    buildMemoryVerseIndex();
+}
+
+var PASSAGE_CHOICE_KEY = 'passageChoices';
+var passageLookupBound = false;
+var lookupFlights = {};
+var LOOKUP_TIMEOUT_MS = 12000;
+
+function loadPassageChoices() {
+    try {
+        var saved = JSON.parse(localStorage.getItem(PASSAGE_CHOICE_KEY));
+        if (!saved || typeof saved !== 'object') return {};
+        return saved;
+    } catch (e) {
+        return {};
+    }
+}
+
+function chosenPassage(tool) {
+    var item = loadPassageChoices()[tool];
+    if (!item || !item.reference || !item.verses) return null;
+    return item;
+}
+
+function savePassageChoice(tool, passage) {
+    var all = loadPassageChoices();
+    if (passage) all[tool] = passage;
+    else delete all[tool];
+    localStorage.setItem(PASSAGE_CHOICE_KEY, JSON.stringify(all));
+}
+
+function passageDisplayText(passage) {
+    var translation = getCurrentTranslation();
+    if (passage.verses && passage.verses[translation]) return passage.verses[translation];
+    if (passage.verses) {
+        return passage.verses.NIV || passage.verses.AMP || passage.verses.NLT || '';
+    }
+    return getVerseText(passage.reference, passage.text || '');
+}
+
+function passageCopyright(passage) {
+    if (!passage || !passage.copyrights) return '';
+    var translation = getCurrentTranslation();
+    return passage.copyrights[translation] || passage.copyrights.NIV || '';
+}
+
+function quotedPassage(text) {
+    var trimmed = String(text || '').trim();
+    if (/^["\u201C\u2018]/.test(trimmed)) return trimmed;
+    return '\u201C' + trimmed + '\u201D';
+}
+
+function writeScriptureLine(elementId, text, reference) {
+    var el = document.getElementById(elementId);
+    if (!el) return;
+    var btn = el.querySelector('.new-content-button');
+    el.textContent = quotedPassage(text) + ' - ' + formatRef(reference);
+    if (btn) el.appendChild(btn);
+}
+
+function writePassageCopyright(elementId, passage) {
+    var el = document.getElementById(elementId);
+    if (!el) return;
+    var copy = passage ? passageCopyright(passage) : '';
+    el.textContent = copy;
+    el.hidden = !copy;
+}
+
+function setLookupStatus(id, message) {
+    var el = document.getElementById(id);
+    if (el) el.textContent = message || '';
+}
+
+function lookupPassage(reference) {
+    var cleaned = String(reference || '').replace(/\s+/g, ' ').trim();
+    if (!cleaned) {
+        var empty = new Error('empty');
+        empty.userMessage = '';
+        return Promise.reject(empty);
+    }
+    if (!BIBLE_LOOKUP_URL) {
+        var missing = new Error('missing');
+        missing.userMessage = 'Verse lookup is not connected yet.';
+        return Promise.reject(missing);
+    }
+    var flightKey = scriptureKey(cleaned);
+    if (lookupFlights[flightKey]) return lookupFlights[flightKey];
+    var controller = typeof AbortController === 'function' ? new AbortController() : null;
+    var timer = controller ? setTimeout(function() { controller.abort(); }, LOOKUP_TIMEOUT_MS) : null;
+    var flight = fetch(BIBLE_LOOKUP_URL + '?reference=' + encodeURIComponent(cleaned), controller ? { signal: controller.signal } : undefined)
+        .then(function(response) {
+            return response.json().then(function(body) {
+                return { ok: response.ok, body: body };
+            });
+        })
+        .then(function(result) {
+            if (!result.ok || !result.body || !result.body.verses) {
+                var err = new Error((result.body && result.body.error) || 'That verse could not be found.');
+                err.userMessage = err.message;
+                throw err;
+            }
+            var passage = normalizeLookup(result.body);
+            var hasText = Object.keys(passage.verses).some(function(version) {
+                return passage.verses[version];
+            });
+            if (!hasText) {
+                var missingText = new Error('That verse could not be found.');
+                missingText.userMessage = missingText.message;
+                throw missingText;
+            }
+            return passage;
+        })
+        .catch(function(error) {
+            if (error && error.name === 'AbortError') {
+                var timeout = new Error('Verse lookup timed out.');
+                timeout.userMessage = timeout.message;
+                throw timeout;
+            }
+            if (error && error.userMessage) throw error;
+            var offline = new Error('Verse lookup needs a connection.');
+            offline.userMessage = offline.message;
+            throw offline;
+        })
+        .then(function(passage) {
+            if (timer) clearTimeout(timer);
+            delete lookupFlights[flightKey];
+            return passage;
+        }, function(error) {
+            if (timer) clearTimeout(timer);
+            delete lookupFlights[flightKey];
+            throw error;
+        });
+    lookupFlights[flightKey] = flight;
+    return flight;
+}
+
+function normalizeLookup(data) {
+    var verses = {};
+    Object.keys(data.verses || {}).forEach(function(version) {
+        verses[version] = cleanLookupText(data.verses[version]);
+    });
+    return {
+        reference: data.reference,
+        verses: verses,
+        copyrights: data.copyrights || {}
+    };
+}
+
+function renderLectioScripture() {
+    var chosen = chosenPassage('lectio');
+    var focusEl = document.getElementById('lectio-focus');
+    if (chosen) {
+        writeScriptureLine('lectio-scripture', passageDisplayText(chosen), chosen.reference);
+        writePassageCopyright('lectio-copyright', chosen);
+        if (focusEl) {
+            focusEl.innerHTML = 'Carry this passage with you today.<br><small>Sit with the word or phrase that catches your attention.</small>';
+        }
+        return;
+    }
+    writePassageCopyright('lectio-copyright', null);
+    var scripture = window._dailyLectio && window._dailyLectio.scripture;
+    if (!scripture) return;
+    writeScriptureLine('lectio-scripture', getVerseText(scripture.reference, scripture.text), scripture.reference);
+    if (focusEl && window._dailyLectio.focus) focusEl.innerHTML = window._dailyLectio.focus;
+}
+
+function renderAdorationScripture() {
+    var chosen = chosenPassage('adoration');
+    if (chosen) {
+        writeScriptureLine('adoration-scripture', passageDisplayText(chosen), chosen.reference);
+        writePassageCopyright('adoration-copyright', chosen);
+        return;
+    }
+    writePassageCopyright('adoration-copyright', null);
+    var scripture = window._dailyAdoration || (_dailyCache && _dailyCache.adoration);
+    if (!scripture) return;
+    writeScriptureLine('adoration-scripture', getVerseText(scripture.reference, scripture.text), scripture.reference);
+}
+
+function renderMeditationScripture() {
+    var chosen = chosenPassage('meditation');
+    var el = document.getElementById('meditation-scripture');
+    var empty = document.getElementById('meditation-empty');
+    if (!chosen) {
+        if (el) el.hidden = true;
+        if (empty) empty.hidden = false;
+        writePassageCopyright('meditation-copyright', null);
+        return;
+    }
+    if (empty) empty.hidden = true;
+    if (el) {
+        el.hidden = false;
+        el.textContent = quotedPassage(passageDisplayText(chosen)) + ' - ' + formatRef(chosen.reference);
+    }
+    writePassageCopyright('meditation-copyright', chosen);
+}
+
+function showLookedUpPassage(tool, passage) {
+    savePassageChoice(tool, passage);
+    if (tool === 'lectio') renderLectioScripture();
+    else if (tool === 'adoration') renderAdorationScripture();
+    else if (tool === 'meditation') renderMeditationScripture();
+}
+
+function submitPassageLookup(tool, inputId, statusId) {
+    var input = document.getElementById(inputId);
+    var cleaned = input ? input.value.replace(/\s+/g, ' ').trim() : '';
+    if (!cleaned) return;
+    setLookupStatus(statusId, 'Looking up ' + cleaned + '\u2026');
+    lookupPassage(cleaned).then(function(passage) {
+        showLookedUpPassage(tool, passage);
+        if (input) input.value = '';
+        setLookupStatus(statusId, '');
+    }).catch(function(error) {
+        setLookupStatus(statusId, (error && error.userMessage) || 'Verse lookup needs a connection.');
+    });
+}
+
+function initPassageLookups() {
+    if (passageLookupBound) return;
+    var forms = [
+        ['lectio-lookup', 'lectio', 'lectio-reference', 'lectio-lookup-status'],
+        ['adoration-lookup', 'adoration', 'adoration-reference', 'adoration-lookup-status'],
+        ['meditation-lookup', 'meditation', 'meditation-reference', 'meditation-lookup-status']
+    ];
+    forms.forEach(function(spec) {
+        var form = document.getElementById(spec[0]);
+        if (!form) return;
+        form.addEventListener('submit', function(event) {
+            event.preventDefault();
+            submitPassageLookup(spec[1], spec[2], spec[3]);
+        });
+    });
+    passageLookupBound = true;
+}
+
+function cleanLookupText(text) {
+    return String(text || '')
+        .replace(/^(?:[1-3]\s+)?[A-Za-z][A-Za-z .]*\s+\d{1,3}\s*$/gm, '')
+        .replace(/^A psalm of David\.?\s*$/gim, '')
+        .replace(/(^|\n)\d{1,3}(?=[A-Za-z\u201C"“])/g, '$1')
+        .split('\n')
+        .map(function(line) { return line.trim(); })
+        .filter(Boolean)
+        .join('\n');
+}
+
+function rememberMemoryVerse(data) {
+    var prefs = loadMemoryPrefs();
+    var verses = {};
+    Object.keys(data.verses || {}).forEach(function(version) {
+        verses[version] = cleanLookupText(data.verses[version]);
+    });
+    data = { reference: data.reference, verses: verses, copyrights: data.copyrights || {} };
+    var key = scriptureKey(data.reference);
+    prefs.hidden = prefs.hidden.filter(function(ref) { return scriptureKey(ref) !== key; });
+    prefs.added = prefs.added.filter(function(item) { return scriptureKey(item.reference) !== key; });
+    var builtIn = memoryVerses.some(function(verse) { return scriptureKey(verse.reference) === key; });
+    if (!builtIn) {
+        prefs.added.push({
+            reference: data.reference,
+            verses: data.verses,
+            copyrights: data.copyrights || {}
+        });
+    }
+    saveMemoryPrefs(prefs);
+    buildMemoryVerseIndex();
+}
+
+function addMemoryVerse(reference) {
+    var cleaned = reference.replace(/\s+/g, ' ').trim();
+    if (!cleaned) return;
+    var existing = activeMemoryVerses().some(function(verse) {
+        return scriptureKey(verse.reference) === scriptureKey(cleaned);
+    });
+    if (existing) {
+        setMemoryStatus(cleaned + ' is already in the list.');
+        return;
+    }
+    setMemoryStatus('Looking up ' + cleaned + '\u2026');
+    lookupPassage(cleaned).then(function(passage) {
+        rememberMemoryVerse(passage);
+        var input = document.getElementById('memory-reference');
+        if (input) input.value = '';
+        setMemoryStatus('');
+    }).catch(function(error) {
+        setMemoryStatus((error && error.userMessage) || 'Verse lookup needs a connection.');
+    });
+}
+
 function initMemoryVerses() {
+    var form = document.getElementById('memory-add');
+    if (form && !memoryAddBound) {
+        form.addEventListener('submit', function(event) {
+            event.preventDefault();
+            var input = document.getElementById('memory-reference');
+            addMemoryVerse(input ? input.value : '');
+        });
+        memoryAddBound = true;
+    }
     buildMemoryVerseIndex();
     showMemoryVerseIndex();
 }
@@ -617,27 +943,68 @@ function initMemoryVerses() {
 function buildMemoryVerseIndex() {
     const list = document.getElementById('memory-verses-list');
     if (!list) return;
+    var verses = activeMemoryVerses();
     var fragment = document.createDocumentFragment();
-    memoryVerses.forEach(function(verse, i) {
+    verses.forEach(function(verse, i) {
+        var row = document.createElement('div');
+        row.className = 'memory-verse-row';
         var item = document.createElement('button');
+        item.type = 'button';
         item.className = 'memory-verse-index-item';
         item.setAttribute('aria-label', 'Open ' + verse.reference);
-        var versePreview = getVerseText(verse.reference, verse.text).replace(/\n\n/g, ' ').substring(0, 80);
+        var versePreview = memoryVerseText(verse).replace(/\n\n/g, ' ');
+        if (versePreview.length > 80) versePreview = versePreview.substring(0, 80) + '\u2026';
         var refSpan = document.createElement('span');
         refSpan.className = 'memory-verse-index-ref';
         refSpan.textContent = formatRef(verse.reference);
         var previewSpan = document.createElement('span');
         previewSpan.className = 'memory-verse-index-preview';
-        previewSpan.textContent = versePreview + '\u2026';
+        previewSpan.textContent = versePreview;
         item.appendChild(refSpan);
         item.appendChild(previewSpan);
         item.addEventListener('click', function() {
             openMemoryVerseCard(i);
         });
-        fragment.appendChild(item);
+        var remove = document.createElement('button');
+        remove.type = 'button';
+        remove.className = 'memory-verse-remove';
+        remove.textContent = 'Remove';
+        remove.setAttribute('aria-label', 'Remove ' + verse.reference);
+        remove.addEventListener('click', function() { removeMemoryVerse(verse); });
+        row.appendChild(item);
+        row.appendChild(remove);
+        fragment.appendChild(row);
     });
+    if (!verses.length) {
+        var empty = document.createElement('p');
+        empty.className = 'memory-empty';
+        empty.textContent = 'Add a verse to start your list.';
+        fragment.appendChild(empty);
+    }
     list.innerHTML = '';
     list.appendChild(fragment);
+
+    var removed = document.getElementById('memory-removed');
+    if (!removed) return;
+    removed.innerHTML = '';
+    var builtIn = {};
+    memoryVerses.forEach(function(verse) { builtIn[verse.reference] = true; });
+    var hidden = loadMemoryPrefs().hidden.filter(function(reference) {
+        return builtIn[reference];
+    });
+    if (!hidden.length) return;
+    var label = document.createElement('p');
+    label.className = 'memory-removed-label';
+    label.textContent = 'Removed';
+    removed.appendChild(label);
+    hidden.forEach(function(reference) {
+        var restore = document.createElement('button');
+        restore.type = 'button';
+        restore.className = 'memory-restore';
+        restore.textContent = 'Restore ' + reference;
+        restore.addEventListener('click', function() { restoreMemoryVerse(reference); });
+        removed.appendChild(restore);
+    });
 }
 
 function showMemoryVerseIndex() {
@@ -936,7 +1303,7 @@ function initExamenFlashcard() {
 
 // ── Lectio Divina flashcard ────────────────────────────────────────────────────
 
-function initLectioFlashcard() {
+function initLectioFlashcard(startIndex) {
     var cards = [
         {
             title: 'Lectio — Read',
@@ -959,27 +1326,9 @@ function initLectioFlashcard() {
                   '<div class="reflection-box"><p><em>Rest silently in God\'s presence for 2–3 minutes...</em></p></div>'
         }
     ];
-    initStepFlashcard('lectio', cards);
+    initStepFlashcard('lectio', cards, startIndex);
 
-    if (window._dailyLectio) {
-        var scriptureEl = document.getElementById('lectio-scripture');
-        var focusEl = document.getElementById('lectio-focus');
-        if (scriptureEl) {
-            var lText = getVerseText(window._dailyLectio.scripture.reference, window._dailyLectio.scripture.text);
-            var lRef = formatRef(window._dailyLectio.scripture.reference);
-            var btn = scriptureEl.querySelector('.new-content-button');
-            scriptureEl.textContent = '\u201C' + lText + '\u201D - ' + lRef;
-            if (btn) scriptureEl.appendChild(btn);
-            else {
-                btn = document.createElement('button');
-                btn.className = 'new-content-button';
-                btn.setAttribute('onclick', 'generateLectioContent()');
-                btn.setAttribute('aria-label', 'New Scripture');
-                scriptureEl.appendChild(btn);
-            }
-        }
-        if (focusEl) focusEl.innerHTML = window._dailyLectio.focus;
-    }
+    renderLectioScripture();
 }
 
 // ── Beatitudes flashcard ───────────────────────────────────────────────────────
@@ -1028,6 +1377,7 @@ function buildBeatitudesCards() {
 var beatitudesCards = buildBeatitudesCards();
 
 function initMeditationQuestions() {
+    renderMeditationScripture();
     var prompts = [
         'I am the target of the message',
         'The character of God',
@@ -1326,40 +1676,20 @@ function generateExamenContent() {
 }
 
 function generateLectioContent() {
+    savePassageChoice('lectio', null);
     var scripture = getRandomItem(lectioScriptures);
-    var focusHtml = 'Focus Word: "' + scripture.focus + '"<br><small>Carry this word with you today as a reminder of God\'s invitation.</small>';
-
-    window._dailyLectio = { scripture: scripture, focus: focusHtml };
-
-    var translatedText = getVerseText(scripture.reference, scripture.text);
-    var translatedRef = formatRef(scripture.reference);
-    var scriptureEl = document.getElementById('lectio-scripture');
-    if (scriptureEl) {
-        var btn = scriptureEl.querySelector('.new-content-button');
-        scriptureEl.textContent = '\u201C' + translatedText + '\u201D - ' + translatedRef;
-        if (btn) scriptureEl.appendChild(btn);
-        else {
-            btn = document.createElement('button');
-            btn.className = 'new-content-button';
-            btn.setAttribute('onclick', 'generateLectioContent()');
-            btn.setAttribute('aria-label', 'New Scripture');
-            scriptureEl.appendChild(btn);
-        }
-    }
-    var focusEl = document.getElementById('lectio-focus');
-    if (focusEl) focusEl.innerHTML = focusHtml;
+    window._dailyLectio = {
+        scripture: scripture,
+        focus: 'Focus Word: "' + scripture.focus + '"<br><small>Carry this word with you today as a reminder of God\'s invitation.</small>',
+        manual: true
+    };
+    renderLectioScripture();
 }
 
 function generateAdorationContent() {
-    var scripture = getRandomItem(getAdorationPool());
-    var translatedText = getVerseText(scripture.reference, scripture.text);
-    var translatedRef = formatRef(scripture.reference);
-    var adorationElement = document.getElementById('adoration-scripture');
-    if (adorationElement) {
-        var adorationButton = adorationElement.querySelector('.new-content-button');
-        adorationElement.textContent = '\u201C' + translatedText + '\u201D - ' + translatedRef;
-        if (adorationButton) adorationElement.appendChild(adorationButton);
-    }
+    savePassageChoice('adoration', null);
+    window._dailyAdoration = getRandomItem(getAdorationPool());
+    renderAdorationScripture();
 }
 
 // generateApostolicContent() removed - apostolic prayers now display all prayers statically
@@ -2431,6 +2761,7 @@ document.addEventListener('DOMContentLoaded', function() {
         // Restore tile order and enable drag-to-reorder
         initializeTileGrid();
         initHome();
+        initPassageLookups();
 
         // Load daily content based on day of year (guarantees cycling through all content)
         loadDailyContent();
