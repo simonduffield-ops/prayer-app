@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Table — proposed home</title>
+    <style>
+        :root {
+            --bg: #f3f1ee;
+            --phone: #fafafa;
+            --card: #fff;
+            --ink: #1a1a2e;
+            --muted: #5c5a66;
+            --faint: #8a8794;
+            --line: rgba(26, 26, 46, 0.08);
+            --accent: #534AB7;
+            --accent-soft: #f3f1ff;
+            --serif: Georgia, "Iowan Old Style", "Palatino Linotype", serif;
+            --ui: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: var(--bg);
+            color: var(--ink);
+            font-family: var(--ui);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 28px 16px 48px;
+        }
+        .note {
+            max-width: 390px;
+            width: 100%;
+            margin-bottom: 16px;
+            color: var(--muted);
+            font-size: 14px;
+            line-height: 1.45;
+        }
+        .phone {
+            width: min(390px, 100%);
+            min-height: 760px;
+            background: var(--phone);
+            border: 1px solid var(--line);
+            border-radius: 28px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+        .screen { display: none; flex: 1; flex-direction: column; }
+        .screen.on { display: flex; }
+        .top {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 22px 20px 0;
+        }
+        .mark {
+            width: 18px;
+            height: 18px;
+            color: var(--accent);
+            flex: none;
+        }
+        .word {
+            font-size: 15px;
+            font-weight: 650;
+            letter-spacing: -0.02em;
+            color: var(--accent);
+        }
+        .version {
+            margin-left: auto;
+            border: 1px solid var(--line);
+            background: var(--card);
+            color: var(--ink);
+            border-radius: 999px;
+            padding: 6px 12px;
+            font: inherit;
+            font-size: 13px;
+            font-weight: 650;
+        }
+        .today {
+            padding: 28px 20px 12px;
+        }
+        .eyebrow {
+            margin: 0;
+            color: var(--faint);
+            font-size: 13px;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+        }
+        h1 {
+            margin: 4px 0 0;
+            font-size: 32px;
+            letter-spacing: -0.03em;
+            font-weight: 680;
+        }
+        .lead {
+            margin: 8px 0 0;
+            color: var(--muted);
+            font-family: var(--serif);
+            font-style: italic;
+            font-size: 16px;
+            line-height: 1.45;
+        }
+        .path { padding: 8px 12px 0; }
+        .step {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            text-align: left;
+            background: transparent;
+            border: 0;
+            border-bottom: 1px solid var(--line);
+            padding: 16px 8px;
+            font: inherit;
+            color: inherit;
+            cursor: pointer;
+        }
+        .step:last-child { border-bottom: 0; }
+        .num {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            display: grid;
+            place-items: center;
+            font-size: 13px;
+            font-weight: 650;
+            color: var(--accent);
+            background: var(--accent-soft);
+            flex: none;
+        }
+        .step.done .num { background: var(--accent); color: #fff; }
+        .step-copy { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+        .step-name { font-size: 17px; font-weight: 620; letter-spacing: -0.01em; }
+        .step-hint { color: var(--faint); font-size: 13px; }
+        .go { margin-left: auto; color: var(--accent); font-size: 13px; font-weight: 650; }
+        .library-link, .foot {
+            margin: 8px 20px 0;
+            background: transparent;
+            border: 0;
+            color: var(--muted);
+            font: inherit;
+            font-size: 15px;
+            text-align: left;
+            padding: 12px 0;
+            cursor: pointer;
+        }
+        .foot { margin-top: auto; display: flex; gap: 18px; }
+        .prayer-bar {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 16px 16px 0;
+        }
+        .back, .version.slim {
+            border: 0;
+            background: transparent;
+            font: inherit;
+            cursor: pointer;
+            color: var(--accent);
+            font-weight: 650;
+            font-size: 15px;
+            padding: 8px;
+        }
+        .prayer-name { font-size: 15px; font-weight: 620; }
+        .verse {
+            margin: 28px 24px 0;
+            font-family: var(--serif);
+            font-size: 26px;
+            line-height: 1.45;
+            letter-spacing: -0.01em;
+        }
+        .cite {
+            margin: 14px 24px 0;
+            color: var(--muted);
+            font-size: 14px;
+        }
+        .moves { padding: 28px 24px 0; display: flex; flex-direction: column; gap: 18px; }
+        .move-name { margin: 0; font-size: 13px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--accent); }
+        .move p { margin: 4px 0 0; color: var(--muted); font-size: 16px; line-height: 1.45; }
+        .groups { padding: 18px 20px 8px; }
+        .group-label {
+            margin: 18px 0 4px;
+            color: var(--faint);
+            font-size: 12px;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+        }
+        .tool {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 13px 0;
+            border: 0;
+            border-bottom: 1px solid var(--line);
+            background: transparent;
+            font: inherit;
+            font-size: 16px;
+            text-align: left;
+            cursor: pointer;
+        }
+        .handle { display: none; color: var(--faint); letter-spacing: 2px; font-size: 12px; }
+        body.rearrange .handle { display: inline; }
+        body.rearrange .tool { cursor: grab; }
+    </style>
+</head>
+<body>
+    <p class="note">A proposal, not the live app. Today is the front door. The library stays one tap away, and an open prayer keeps the title thin so the words have the screen.</p>
+    <div class="phone">
+        <section class="screen on" id="today">
+            <div class="top">
+                <span class="word">Come to the table</span>
+                <button class="version" type="button" id="version-today">NIV</button>
+            </div>
+            <div class="today">
+                <p class="eyebrow">Tuesday</p>
+                <h1>Today</h1>
+                <p class="lead">“Be still, and know that I am God.”</p>
+            </div>
+            <div class="path">
+                <button class="step done" type="button" data-open="Daily prayer">
+                    <span class="num">1</span>
+                    <span class="step-copy"><span class="step-name">Daily prayer</span><span class="step-hint">Done</span></span>
+                </button>
+                <button class="step" type="button" data-open="Adoration">
+                    <span class="num">2</span>
+                    <span class="step-copy"><span class="step-name">Adoration</span><span class="step-hint">About 8 minutes</span></span>
+                    <span class="go">Continue</span>
+                </button>
+                <button class="step" type="button" data-open="Prayer List">
+                    <span class="num">3</span>
+                    <span class="step-copy"><span class="step-name">Prayer List</span><span class="step-hint">Tuesday</span></span>
+                </button>
+                <button class="step" type="button" data-open="Prayers of the apostles">
+                    <span class="num">4</span>
+                    <span class="step-copy"><span class="step-name">Prayers of the apostles</span><span class="step-hint">18 prayers</span></span>
+                </button>
+            </div>
+            <button class="library-link" type="button" id="to-library">All tools</button>
+            <div class="foot">
+                <button class="library-link" type="button" id="rearrange" style="margin:0;padding:0">Rearrange</button>
+                <button class="library-link" type="button" style="margin:0;padding:0">Appearance</button>
+            </div>
+        </section>
+
+        <section class="screen" id="library">
+            <div class="prayer-bar">
+                <button class="back" type="button" data-back>← Today</button>
+                <span class="prayer-name">All tools</span>
+            </div>
+            <div class="groups">
+                <p class="group-label">Scripture</p>
+                <button class="tool" type="button" data-open="Memory verses"><span class="handle">⋮⋮</span>Memory verses</button>
+                <button class="tool" type="button" data-open="Lectio Divina"><span class="handle">⋮⋮</span>Lectio Divina</button>
+                <button class="tool" type="button" data-open="The Beatitudes"><span class="handle">⋮⋮</span>The Beatitudes</button>
+                <p class="group-label">Prayer</p>
+                <button class="tool" type="button" data-open="Meditation Questions"><span class="handle">⋮⋮</span>Meditation Questions</button>
+                <button class="tool" type="button" data-open="Declarations"><span class="handle">⋮⋮</span>Declarations</button>
+                <button class="tool" type="button" data-open="The Lord's Prayer"><span class="handle">⋮⋮</span>The Lord's Prayer</button>
+                <button class="tool" type="button" data-open="The Examen"><span class="handle">⋮⋮</span>The Examen</button>
+                <button class="tool" type="button" data-open="Gentle and humble"><span class="handle">⋮⋮</span>Gentle and humble</button>
+                <button class="tool" type="button" data-open="Written prayers"><span class="handle">⋮⋮</span>Written prayers</button>
+                <button class="tool" type="button" data-open="Creeds"><span class="handle">⋮⋮</span>Creeds</button>
+                <button class="tool" type="button" data-open="Pray for the persecuted"><span class="handle">⋮⋮</span>Pray for the persecuted</button>
+            </div>
+        </section>
+
+        <section class="screen" id="prayer">
+            <div class="prayer-bar">
+                <button class="back" type="button" data-back>← Today</button>
+                <span class="prayer-name" id="prayer-title">Adoration</span>
+                <button class="version slim" type="button" id="version-prayer" style="margin-left:auto">NIV</button>
+            </div>
+            <p class="verse" id="verse">The Lord your God is with you, the Mighty Warrior who saves. He will take great delight in you; in his love he will no longer rebuke you, but will rejoice over you with singing.</p>
+            <p class="cite" id="cite">Zephaniah 3:17 · NIV</p>
+            <div class="moves">
+                <div class="move"><p class="move-name">Acknowledge</p><p>Read the passage slowly. What does it show you about who God is?</p></div>
+                <div class="move"><p class="move-name">Adore</p><p>Praise God for what this passage shows you about Him.</p></div>
+                <div class="move"><p class="move-name">Surrender</p><p>What does this truth ask you to place in His hands?</p></div>
+                <div class="move"><p class="move-name">Be changed</p><p>Ask God to let what you see of Him shape today.</p></div>
+            </div>
+        </section>
+    </div>
+    <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style="position:absolute;width:0;height:0"><symbol id="banner-mark" viewBox="0 0 512 512"><path fill="currentColor" d="M256 74.06c32.76 39.37 52.457 90.004 52.457 145.29 0 21.33-2.937 41.966-8.42 61.534-28.84-5.284-58.69-5.445-88.098-.09-5.467-19.54-8.397-40.147-8.397-61.445 0-55.286 19.698-105.92 52.457-145.29z"/></symbol></svg>
+    <script>
+        var versions = ['NIV', 'AMP', 'NLT'];
+        var verses = {
+            NIV: 'The Lord your God is with you, the Mighty Warrior who saves. He will take great delight in you; in his love he will no longer rebuke you, but will rejoice over you with singing.',
+            AMP: 'The LORD your God is in your midst, a Warrior who saves. He will rejoice over you with joy. He will be quiet in His love. He will rejoice over you with shouts of joy.',
+            NLT: 'For the LORD your God is living among you. He is a mighty savior. He will take delight in you with gladness. With his love, he will calm all your fears. He will rejoice over you with joyful songs.'
+        };
+        var version = 'NIV';
+        var from = 'today';
+        function show(id) {
+            document.querySelectorAll('.screen').forEach(function(el) { el.classList.toggle('on', el.id === id); });
+        }
+        function paintVersion() {
+            document.getElementById('version-today').textContent = version;
+            document.getElementById('version-prayer').textContent = version;
+            document.getElementById('verse').textContent = verses[version];
+            document.getElementById('cite').textContent = 'Zephaniah 3:17 · ' + version;
+        }
+        function cycle() {
+            version = versions[(versions.indexOf(version) + 1) % versions.length];
+            paintVersion();
+        }
+        document.getElementById('version-today').onclick = cycle;
+        document.getElementById('version-prayer').onclick = cycle;
+        document.getElementById('to-library').onclick = function() { from = 'library'; show('library'); };
+        document.getElementById('rearrange').onclick = function() {
+            document.body.classList.add('rearrange');
+            from = 'library';
+            show('library');
+        };
+        document.querySelector('#library [data-back]').addEventListener('click', function() {
+            document.body.classList.remove('rearrange');
+        });
+        document.querySelectorAll('[data-open]').forEach(function(btn) {
+            btn.addEventListener('click', function() {
+                document.getElementById('prayer-title').textContent = btn.getAttribute('data-open');
+                show('prayer');
+            });
+        });
+        document.querySelectorAll('[data-back]').forEach(function(btn) {
+            btn.addEventListener('click', function() { show(from === 'library' && btn.closest('#prayer') ? 'library' : (btn.closest('#library') ? 'today' : from === 'library' ? 'library' : 'today')); });
+        });
+        document.querySelector('#library [data-back]').onclick = function() { from = 'today'; show('today'); };
+        document.querySelector('#prayer [data-back]').onclick = function() { show(from); };
+    </script>
+</body>
+</html>

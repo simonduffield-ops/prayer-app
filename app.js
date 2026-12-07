@@ -93,12 +93,16 @@ function initTranslationPicker() {
         sel.value = current;
     });
     if (current !== 'NIV') {
-        loadTranslationsScript();
+        loadTranslationsScript().then(refreshTranslations);
     }
 }
 
 function refreshTranslations() {
-    loadDailyContent();
+    try {
+        loadDailyContent();
+    } catch (error) {
+        console.error('Daily content failed to refresh:', error);
+    }
     updateHeaderSubtitle();
     updateHtmlVerses();
 
@@ -2249,9 +2253,30 @@ function initPrayerTime() {
     renderPrayerTime();
 }
 
+// Keep the screen awake while the app is open (phones otherwise dim mid-prayer).
+var screenWakeLock = null;
+
+function requestScreenWakeLock() {
+    if (!('wakeLock' in navigator) || document.visibilityState !== 'visible') return;
+    if (screenWakeLock) return;
+    navigator.wakeLock.request('screen').then(function(lock) {
+        screenWakeLock = lock;
+        lock.addEventListener('release', function() {
+            screenWakeLock = null;
+        });
+    }).catch(function() {});
+}
+
+document.addEventListener('visibilitychange', function() {
+    if (document.visibilityState === 'visible') requestScreenWakeLock();
+});
+
 // Initialize with fresh content on every page load
 document.addEventListener('DOMContentLoaded', function() {
     try {
+        requestScreenWakeLock();
+        document.addEventListener('pointerdown', requestScreenWakeLock);
+
         // Initialize translation picker
         initTranslationPicker();
 

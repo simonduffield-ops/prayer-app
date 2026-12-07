@@ -565,3 +565,354 @@ const biblePromises = [
     { text: "since you know that you will receive an inheritance from the Lord as a reward. It is the Lord Christ you are serving.", reference: "Colossians 3:24" },
     { text: "If you belong to Christ, then you are Abraham's seed, and heirs according to the promise.", reference: "Galatians 3:29" }
 ];
+const prayerSetContent = {
+    movement1: [
+        {
+            scripture: "Therefore, brothers and sisters, since we have confidence to enter the Most Holy Place by the blood of Jesus... let us draw near to God with a sincere heart and with the full assurance that faith brings.",
+            reference: "Hebrews 10:19,22",
+            prompt: "Come into God's presence as a beloved child. He is your Father - both intimately close and infinitely glorious. Worship Him for who He is. Surrender your heart, your day, and your will to Him."
+        },
+        {
+            scripture: "See what great love the Father has lavished on us, that we should be called children of God! And that is what we are!",
+            reference: "1 John 3:1",
+            prompt: "Marvel at the Father's lavish love for you. You are His child - fully loved, fully accepted, fully known. Worship Him as your perfect Father and surrender yourself to His care."
+        },
+        {
+            scripture: "Yet to all who did receive him, to those who believed in his name, he gave the right to become children of God.",
+            reference: "John 1:12",
+            prompt: "Rejoice that you have the right to be called God's child through Christ. Approach your heavenly Father with confidence, worship, and complete surrender of all you are."
+        },
+        {
+            scripture: "How great is the love the Father has lavished on us, that we should be called children of God!",
+            reference: "1 John 3:1",
+            prompt: "Rest in your identity as God's beloved child. Worship the Father who chose you, loves you, and calls you His own. Surrender every part of your life to His loving care."
+        },
+        {
+            scripture: "The Spirit you received does not make you slaves, so that you live in fear again; rather, the Spirit you received brought about your adoption to sonship. And by him we cry, 'Abba, Father.'",
+            reference: "Romans 8:15",
+            prompt: "You are not a slave but a beloved child. Cry out 'Abba, Father' to the One who adopted you. Worship Him with intimate affection and surrender yourself completely to His fatherly love."
+        }
+    ],
+    movement2: [
+        {
+            scripture: "Ascribe to the Lord the glory due his name; worship the Lord in the splendor of his holiness.",
+            reference: "Psalm 29:2",
+            prompt: "Honor God's holy name. Thank Him for who He has revealed Himself to be. Pray that the world would know Him as He truly is - in all His beauty, holiness, and love."
+        },
+        {
+            scripture: "Exalt the Lord our God and worship at his footstool; he is holy.",
+            reference: "Psalm 99:5",
+            prompt: "Exalt God's name above every other name. Worship His holiness and perfect character. Intercede for the nations to recognize and revere His holy name."
+        },
+        {
+            scripture: "Holy, holy, holy is the Lord Almighty; the whole earth is full of his glory.",
+            reference: "Isaiah 6:3",
+            prompt: "Join with the angels in declaring God's holiness. Worship Him for His glory that fills the earth. Pray for eyes to be opened worldwide to see His glory and honor His name."
+        },
+        {
+            scripture: "O Lord, our Lord, how majestic is your name in all the earth!",
+            reference: "Psalm 8:9",
+            prompt: "Declare the majesty of God's name. Give thanks for all He has shown you of Himself. Pray that His majestic name would be honored in every corner of creation."
+        },
+        {
+            scripture: "Therefore God exalted him to the highest place and gave him the name that is above every name, that at the name of Jesus every knee should bow.",
+            reference: "Philippians 2:9-10",
+            prompt: "Worship Jesus, whose name is above every name. Give thanks for His character revealed through Scripture. Pray for the day when every knee will bow and honor His glorious name."
+        }
+    ],
+    movement3: [
+        {
+            scripture: "Seek first his kingdom and his righteousness, and all these things will be given to you as well.",
+            reference: "Matthew 6:33",
+            prompt: "Submit to God's reign in your life. Pray for His kingdom to come in your family, your church, the persecuted church worldwide, and for revival and renewal in the nations."
+        },
+        {
+            scripture: "Your kingdom is an everlasting kingdom, and your dominion endures through all generations.",
+            reference: "Psalm 145:13",
+            prompt: "Surrender to God's eternal kingdom and authority. Intercede for His rule to be established in hearts, homes, and nations. Pray especially for the persecuted church and spiritual awakening."
+        },
+        {
+            scripture: "The kingdom of God is not a matter of talk but of power.",
+            reference: "1 Corinthians 4:20",
+            prompt: "Pray for God's powerful kingdom to break through in demonstration, not just words. Intercede for your family, church leaders, persecuted believers, and revival in your nation."
+        },
+        {
+            scripture: "For the kingdom of God is... righteousness, peace and joy in the Holy Spirit.",
+            reference: "Romans 14:17",
+            prompt: "Submit to God's kingdom of righteousness, peace, and joy. Pray for these kingdom realities to manifest in your sphere of influence and throughout the church worldwide."
+        },
+        {
+            scripture: "But you will receive power when the Holy Spirit comes on you; and you will be my witnesses... to the ends of the earth.",
+            reference: "Acts 1:8",
+            prompt: "Yield to God's mission for His kingdom to advance to the ends of the earth. Intercede for missionaries, church planters, the persecuted church, and global revival."
+        }
+    ],
+    movement4: [
+        {
+            scripture: "And my God will meet all your needs according to the riches of his glory in Christ Jesus.",
+            reference: "Philippians 4:19",
+            prompt: "Ask for God's provision - His presence above all, His mercy for today, physical provision, and help in every area of need. Acknowledge your complete dependence on Him."
+        },
+        {
+            scripture: "The Lord is my shepherd, I lack nothing.",
+            reference: "Psalm 23:1",
+            prompt: "Trust the Lord as your shepherd who provides everything you need. Pray for His presence to be your greatest treasure, and ask for His provision in all practical needs."
+        },
+        {
+            scripture: "Give us today our daily bread.",
+            reference: "Matthew 6:11",
+            prompt: "Ask simply and humbly for today's needs - spiritual and physical. Pray for the bread of His presence, His mercy, wisdom, strength, and material provision."
+        },
+        {
+            scripture: "Man shall not live on bread alone, but on every word that comes from the mouth of God.",
+            reference: "Matthew 4:4",
+            prompt: "Seek first the bread of God's Word and presence. Then bring your physical needs - health, finances, relationships, work. Trust Him as your complete provider."
+        },
+        {
+            scripture: "I am the bread of life. Whoever comes to me will never go hungry, and whoever believes in me will never be thirsty.",
+            reference: "John 6:35",
+            prompt: "Come to Jesus, the bread of life. Ask Him to satisfy your deepest hunger and thirst. Then present your daily needs, trusting His faithful provision."
+        }
+    ],
+    movement5: [
+        {
+            scripture: "Bear with each other and forgive one another if any of you has a grievance against someone. Forgive as the Lord forgave you.",
+            reference: "Colossians 3:13",
+            prompt: "Receive God's forgiveness for your sins. Then release everyone and everything to Him - forgiving those who have hurt you, letting go of offenses, surrendering control."
+        },
+        {
+            scripture: "If we confess our sins, he is faithful and just and will forgive us our sins and purify us from all unrighteousness.",
+            reference: "1 John 1:9",
+            prompt: "Confess your sins specifically and receive His complete forgiveness. Now extend that same grace - release everyone who has wronged you into God's hands."
+        },
+        {
+            scripture: "For if you forgive other people when they sin against you, your heavenly Father will also forgive you.",
+            reference: "Matthew 6:14",
+            prompt: "Receive the Father's merciful forgiveness. As you have been forgiven, forgive others freely. Release bitterness, resentment, and the need for revenge."
+        },
+        {
+            scripture: "Be kind and compassionate to one another, forgiving each other, just as in Christ God forgave you.",
+            reference: "Ephesians 4:32",
+            prompt: "Remember how Christ forgave you - completely, sacrificially, lovingly. Receive His forgiveness afresh, then extend that same forgiveness to everyone who has hurt you."
+        },
+        {
+            scripture: "Get rid of all bitterness, rage and anger, brawling and slander, along with every form of malice.",
+            reference: "Ephesians 4:31",
+            prompt: "Ask God to search your heart for unforgiveness, bitterness, or anger. Confess and receive cleansing. Then release everyone to God's care with true forgiveness."
+        }
+    ],
+    movement6: [
+        {
+            scripture: "Submit yourselves, then, to God. Resist the devil, and he will flee from you.",
+            reference: "James 4:7",
+            prompt: "Like Jesus in Gethsemane, submit to God's will even in difficulty. Stand against spiritual forces of evil. Ask for protection from temptation and deliverance from the evil one."
+        },
+        {
+            scripture: "Put on the full armor of God, so that you can take your stand against the devil's schemes.",
+            reference: "Ephesians 6:11",
+            prompt: "Clothe yourself in God's armor. Submit to His will like Jesus prayed 'not my will, but yours.' Stand firm against spiritual opposition and ask for deliverance from evil."
+        },
+        {
+            scripture: "The Lord is faithful, and he will strengthen you and protect you from the evil one.",
+            reference: "2 Thessalonians 3:3",
+            prompt: "Trust God's faithfulness to strengthen and protect you. Surrender to His will in your trials. Pray for victory over temptation and spiritual warfare."
+        },
+        {
+            scripture: "Watch and pray so that you will not fall into temptation. The spirit is willing, but the flesh is weak.",
+            reference: "Matthew 26:41",
+            prompt: "Echo Jesus' words in Gethsemane - remain alert in prayer. Submit to God's will even when it's hard. Ask for strength to resist temptation and overcome evil."
+        },
+        {
+            scripture: "No temptation has overtaken you except what is common to mankind. And God is faithful; he will not let you be tempted beyond what you can bear.",
+            reference: "1 Corinthians 10:13",
+            prompt: "Trust God's faithfulness in your trials. Submit to His purposes. Stand against the enemy's schemes and ask for divine protection and deliverance."
+        }
+    ],
+    movement7: [
+        {
+            scripture: "Whether you turn to the right or to the left, your ears will hear a voice behind you, saying, 'This is the way; walk in it.'",
+            reference: "Isaiah 30:21",
+            prompt: "Be still and listen for God's gentle voice..."
+        },
+        {
+            scripture: "My sheep listen to my voice; I know them, and they follow me.",
+            reference: "John 10:27",
+            prompt: "Quiet your heart to hear the Shepherd's voice..."
+        },
+        {
+            scripture: "Call to me and I will answer you and tell you great and unsearchable things you do not know.",
+            reference: "Jeremiah 33:3",
+            prompt: "Call out to God and wait expectantly for His answer..."
+        },
+        {
+            scripture: "Be still, and know that I am God.",
+            reference: "Psalm 46:10",
+            prompt: "Rest in stillness and listen for what God wants to reveal..."
+        },
+        {
+            scripture: "The Lord came and stood there, calling as at the other times, 'Samuel! Samuel!' Then Samuel said, 'Speak, for your servant is listening.'",
+            reference: "1 Samuel 3:10",
+            prompt: "Say to the Lord, 'Speak, for your servant is listening...'"
+        }
+    ]
+};
+
+const gentleHumbleContent = [
+    {
+        scripture: "Do nothing out of selfish ambition or vain conceit. Rather, in humility value others above yourselves.",
+        reference: "Philippians 2:3",
+        quote: "Humility is the foundation of all the other virtues hence, in the soul in which this virtue does not exist there cannot be any other virtue except in mere appearance.",
+        author: "St. Augustine"
+    },
+    {
+        scripture: "Be completely humble and gentle; be patient, bearing with one another in love.",
+        reference: "Ephesians 4:2",
+        quote: "I am amazed at [Jesus] gentleness; for He was silent more than He spoke, and His silence is more powerful than the words of others.",
+        author: "Ignatius of Antioch"
+    },
+    {
+        scripture: "Therefore, as God's chosen people, holy and dearly loved, clothe yourselves with compassion, kindness, humility, gentleness and patience. Bear with each other and forgive one another if any of you has a grievance against someone. Forgive as the Lord forgave you.",
+        reference: "Colossians 3:12–13",
+        quote: "The Lord Himself also was meek and lowly of heart; He did not command us to be proud, nor overbearing, but to imitate His own meekness.",
+        author: "Clement of Alexandria"
+    },
+    {
+        scripture: "Do nothing out of selfish ambition or vain conceit. Rather, in humility value others above yourselves, not looking to your own interests but each of you to the interests of the others. In your relationships with one another, have the same mindset as Christ Jesus: Who, being in very nature God, did not consider equality with God something to be used to his own advantage; rather, he made himself nothing by taking the very nature of a servant, being made in human likeness. And being found in appearance as a man, he humbled himself by becoming obedient to death—even death on a cross!",
+        reference: "Philippians 2:3–8",
+        quote: "Let the servant of Christ imitate his Lord who bore injuries patiently, who was gentle in teaching, humble in conversation, steadfast in faith.",
+        author: "Cyprian of Carthage"
+    },
+    {
+        scripture: "Rather, it should be that of your inner self, the unfading beauty of a gentle and quiet spirit, which is of great worth in God's sight.",
+        reference: "1 Peter 3:4",
+        quote: "Do you see how He draws them by the gentleness of His invitation? … Not by fear and threat, but by meekness and humility He wins their souls.",
+        author: "John Chrysostom"
+    },
+    {
+        scripture: "All of you, clothe yourselves with humility toward one another, because, 'God opposes the proud but shows favor to the humble.' Humble yourselves, therefore, under God's mighty hand, that he may lift you up in due time.",
+        reference: "1 Peter 5:5–6",
+        quote: "Humility is the root, mother, nurse, foundation, and bond of all virtue.",
+        author: "St. John Chrysostom"
+    },
+    {
+        scripture: "Who is wise and understanding among you? Let them show it by their good life, by deeds done in the humility that comes from wisdom.",
+        reference: "James 3:13",
+        quote: "Humility is the storehouse of all the virtues.",
+        author: "St. Basil the Great"
+    },
+    {
+        scripture: "Come to me, all you who are weary and burdened, and I will give you rest. Take my yoke upon you and learn from me, for I am gentle and humble in heart, and you will find rest for your souls.",
+        reference: "Matthew 11:28–30",
+        quote: "He who teaches us to learn from Him, who is meek and lowly in heart, teaches us not by force, nor by terror, but by gentleness; for only by meekness is the soul made teachable for divine wisdom.",
+        author: "Origen of Alexandria"
+    },
+    {
+        scripture: "Be completely humble and gentle; be patient, bearing with one another in love.",
+        reference: "Ephesians 4:2",
+        quote: "The ruler of souls must be a pattern of meekness, that he may draw the hearts of his hearers by gentleness.",
+        author: "Gregory the Great"
+    },
+    {
+        scripture: "Do nothing out of selfish ambition or vain conceit. Rather, in humility value others above yourselves.",
+        reference: "Philippians 2:3",
+        quote: "Humility is the root of victory over pride; it consists in becoming nothing before God and the brethren, and in acknowledging our weakness.",
+        author: "Evagrius the Solitary"
+    },
+    {
+        scripture: "Clothe yourselves with compassion, kindness, humility, gentleness and patience.",
+        reference: "Colossians 3:12",
+        quote: "I was very harsh and quick-tempered in my youth. One day I realized that gentleness brings more peace than anger, and humility makes one free. From then on, I sought to be gentle in heart.",
+        author: "Abba Moses the Black"
+    },
+    {
+        scripture: "Be completely humble and gentle; be patient, bearing with one another in love.",
+        reference: "Ephesians 4:2",
+        quote: "A man who is meek and humble in heart will never be disturbed by the insults of others, but finds rest within.",
+        author: "Abba Arsenius"
+    },
+    {
+        scripture: "Who is wise and understanding among you? Let them show it by their good life, by deeds done in the humility that comes from wisdom.",
+        reference: "James 3:13",
+        quote: "If you wish to see God, be humble in heart and gentle with all men, even those who persecute you. For the Lord dwells where gentleness reigns.",
+        author: "Abba Macarius the Great"
+    },
+    {
+        scripture: "Come to me, all you who are weary and burdened, and I will give you rest. Take my yoke upon you and learn from me, for I am gentle and humble in heart, and you will find rest for your souls.",
+        reference: "Matthew 11:28–30",
+        quote: "The soul that is gentle and humble does not become disturbed by small things, but is peaceful as the Lord Himself is peaceful.",
+        author: "Abba Lot"
+    },
+    {
+        scripture: "Rather, it should be that of your inner self, the unfading beauty of a gentle and quiet spirit, which is of great worth in God's sight.",
+        reference: "1 Peter 3:4",
+        quote: "It is better to be silent and humble than to speak in pride. Let your heart be gentle toward all, and God will teach you the secrets of His kingdom.",
+        author: "Amma Syncletica"
+    },
+    {
+        scripture: "All of you, clothe yourselves with humility toward one another, because, 'God opposes the proud but shows favor to the humble.'",
+        reference: "1 Peter 5:5",
+        quote: "Humility with poverty of spirit is more pleasing to the Lord than all the works of charity.",
+        author: "Amma Syncletica"
+    },
+    {
+        scripture: "Take my yoke upon you and learn from me, for I am gentle and humble in heart, and you will find rest for your souls.",
+        reference: "Matthew 11:29",
+        quote: "Learn from Him not to create the world, nor to raise the dead, but to be meek and humble of heart.",
+        author: "Bernard of Clairvaux"
+    },
+    {
+        scripture: "Do nothing out of selfish ambition or vain conceit. Rather, in humility value others above yourselves.",
+        reference: "Philippians 2:3",
+        quote: "Humility must always be doing its work like a bee making its honey in the hive: without humility all will be lost.",
+        author: "St. Teresa of Ávila"
+    },
+    {
+        scripture: "Who is wise and understanding among you? Let them show it by their good life, by deeds done in the humility that comes from wisdom.",
+        reference: "James 3:13",
+        quote: "Humility is nothing but truth, and truth is the foundation of all virtues.",
+        author: "Thomas à Kempis"
+    },
+    {
+        scripture: "Clothe yourselves with compassion, kindness, humility, gentleness and patience. Bear with each other and forgive one another.",
+        reference: "Colossians 3:12–13",
+        quote: "Humility is the willingness to take the lowest place, to bear the blame, and to give God and others the glory.",
+        author: "John Wesley"
+    },
+    {
+        scripture: "Do nothing out of selfish ambition or vain conceit. Rather, in humility value others above yourselves.",
+        reference: "Philippians 2:3",
+        quote: "Humility is not thinking less of yourself, it is thinking of yourself less.",
+        author: "C.S. Lewis"
+    },
+    {
+        scripture: "Come to me, all you who are weary and burdened, and I will give you rest. Take my yoke upon you and learn from me, for I am gentle and humble in heart.",
+        reference: "Matthew 11:28–29",
+        quote: "Believe, claim in faith the death and the life of Jesus as thine. Enter in his grace into the rest from self and its work - the rest of God. With Christ, who committed his spirit into the Father's hands, humble thyself and descend each day into that perfect, helpless dependence upon God. God will raise thee up and exalt thee. Sink every morning in deep, deep nothingness into the grave of Jesus; every day the life of Jesus will be manifest in thee. Let a willing, loving, restful, happy humility be the mark that thou hast claimed they birthright.",
+        author: "Andrew Murray"
+    },
+    {
+        scripture: "Be completely humble and gentle; be patient, bearing with one another in love.",
+        reference: "Ephesians 4:2",
+        quote: "Service is the most conducive means to the growth of humility.",
+        author: "Richard Foster"
+    },
+    {
+        scripture: "Do nothing out of selfish ambition or vain conceit. Rather, in humility value others above yourselves.",
+        reference: "Philippians 2:3",
+        quote: "Pride makes us artificial and humility makes us real.",
+        author: "Thomas Merton"
+    },
+    {
+        scripture: "Rather, in humility value others above yourselves, not looking to your own interests but each of you to the interests of the others.",
+        reference: "Philippians 2:3–4",
+        quote: "A servant Christian is the freest person on earth.",
+        author: "Eugene Peterson"
+    },
+    {
+        scripture: "Come to me, all you who are weary and burdened, and I will give you rest. Take my yoke upon you and learn from me, for I am gentle and humble in heart, and you will find rest for your souls.",
+        reference: "Matthew 11:28–30",
+        quote: "Let the heart of Jesus be something that is not only gentle toward you but lovely to you. If I may put it this way: romance the heart of Jesus. All I mean is, ponder him through his heart. Allow yourself to be allured. Why not build into your life unhurried quiet, where, among other disciplines, you consider the radiance of who actually is, what animates him, what his deepest delight is? When you look at the glorious older saints in your church, how do you think they got there? Sound doctrine, yes. Resolute obedience, without a doubt. Suffering without becoming cynical, for sure. But maybe another reason, maybe the deepest reason, is that they have, over time, been won over in their deepest affections to a gentle savior.",
+        author: "Dale Ortland"
+    }
+];
+
