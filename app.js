@@ -115,16 +115,22 @@ function refreshTranslations() {
     else if (id === 'memory-verses') {
         buildMemoryVerseIndex();
         var mvFlashcard = document.getElementById('memory-verses-flashcard-view');
-        if (mvFlashcard && mvFlashcard.style.display !== 'none') renderMemoryVerse();
+        if (mvFlashcard && mvFlashcard.style.display !== 'none' && stepFlashcards['memory-verses']) {
+            initStepFlashcard('memory-verses', memoryVerseCards(), stepFlashcards['memory-verses'].index);
+        }
     }
     else if (id === 'apostolic') {
         buildApostolicIndex();
         var apFlashcard = document.getElementById('apostolic-flashcard-view');
-        if (apFlashcard && apFlashcard.style.display !== 'none') renderApostolicCard();
+        if (apFlashcard && apFlashcard.style.display !== 'none' && stepFlashcards['apostolic']) {
+            initStepFlashcard('apostolic', apostolicCards(), stepFlashcards['apostolic'].index);
+        }
     }
     else if (id === 'declarations') {
-        renderDeclarationCard('in-christ');
-        renderDeclarationCard('daily');
+        ['in-christ', 'daily'].forEach(function(type) {
+            var state = stepFlashcards[type];
+            initStepFlashcard(type, declarationCards(type), state ? state.index : 0);
+        });
     }
 }
 
@@ -207,13 +213,34 @@ function getDailyIndex(arrayLength, offset = 0) {
 }
 
 
+function scriptureKey(reference) {
+    return String(reference || '').toLowerCase().replace(/\s+/g, '');
+}
+
+var adorationPool = null;
+
+function getAdorationPool() {
+    if (adorationPool) return adorationPool;
+    var seen = {};
+    adorationPool = [];
+    function add(item) {
+        var key = scriptureKey(item && item.reference);
+        if (!item || !item.text || !item.reference || seen[key]) return;
+        seen[key] = true;
+        adorationPool.push({ text: item.text, reference: item.reference });
+    }
+    adorationScriptures.forEach(add);
+    biblePromises.forEach(add);
+    return adorationPool;
+}
+
 function getDailyContent() {
     // Each tool gets different content each day
     const examenIndex = getDailyIndex(examenPrompts.verses.length, 0);
     const lectioIndex = getDailyIndex(lectioScriptures.length, 100); // Offset so they don't sync
-    const adorationIndex = getDailyIndex(adorationScriptures.length, 200); // Different offset
+    const adorationScripturesPool = getAdorationPool();
+    const adorationIndex = getDailyIndex(adorationScripturesPool.length, 200); // Different offset
     const gentleHumbleIndex = getDailyIndex(gentleHumbleContent.length, 700); // Gentle humble offset
-    const affirmationPromiseIndex = getDailyIndex(biblePromises.length, 800); // Affirmation promise offset
     
     return {
         examen: {
@@ -226,13 +253,9 @@ function getDailyContent() {
             closing: examenPrompts.closings[getDailyIndex(examenPrompts.closings.length, 6)]
         },
         lectio: lectioScriptures[lectioIndex],
-        adoration: adorationScriptures[adorationIndex],
+        adoration: adorationScripturesPool[adorationIndex],
         // apostolic prayers now display all prayers statically - no dynamic content needed
         gentleHumble: gentleHumbleContent[gentleHumbleIndex],
-        affirmation: {
-            adorationVerse: adorationScriptures[adorationIndex],
-            promise: biblePromises[affirmationPromiseIndex]
-        },
         prayerset: {
             movement1: prayerSetContent.movement1[getDailyIndex(prayerSetContent.movement1.length, 400)],
             movement2: prayerSetContent.movement2[getDailyIndex(prayerSetContent.movement2.length, 401)],
@@ -295,18 +318,6 @@ function renderToolContent(tool) {
             adorationElement.textContent = '\u201C' + adorText + '\u201D - ' + adorRef;
             if (adorationButton) adorationElement.appendChild(adorationButton);
         }
-        var ackEl = document.getElementById('acknowledge-prompt');
-        if (ackEl) ackEl.textContent = daily.adoration.acknowledge;
-        var adoreEl = document.getElementById('adore-prompt');
-        if (adoreEl) adoreEl.textContent = daily.adoration.adore;
-        var surrEl = document.getElementById('surrender-prompt');
-        if (surrEl) surrEl.textContent = daily.adoration.surrender;
-        var transEl = document.getElementById('transformation-prompt');
-        if (transEl) transEl.textContent = daily.adoration.transformation;
-        var focusEl = document.getElementById('adoration-focus');
-        if (focusEl) focusEl.innerHTML = 'Today\'s Focus: ' + daily.adoration.focus + '<br><small>Meditate on this aspect of God\'s character throughout your day.</small>';
-        var adorCloseEl = document.getElementById('adoration-closing');
-        if (adorCloseEl) adorCloseEl.textContent = daily.adoration.closing;
     } else if (tool === 'prayerset') {
         for (var j = 1; j <= 7; j++) {
             var movement = daily.prayerset['movement' + j];
@@ -326,11 +337,6 @@ function renderToolContent(tool) {
         if (ghQuoteEl) ghQuoteEl.textContent = daily.gentleHumble.quote;
         var ghAuthorEl = document.getElementById('gentle-humble-author');
         if (ghAuthorEl) ghAuthorEl.textContent = '\u2013 ' + daily.gentleHumble.author;
-    } else if (tool === 'affirmation') {
-        var affText = getVerseText(daily.affirmation.promise.reference, daily.affirmation.promise.text);
-        var affRef = formatRef(daily.affirmation.promise.reference);
-        var affEl = document.getElementById('affirmation-promise');
-        if (affEl) affEl.textContent = '\u201C' + affText + '\u201D - ' + affRef;
     }
 }
 
@@ -478,37 +484,20 @@ var apostolicPrayers = [
     }
 ];
 
-var currentPrayerIndex = 0;
-var apostolicTouchStartX = 0;
-var apostolicTouchStartY = 0;
-var apostolicListenersAdded = false;
+function apostolicCards() {
+    return apostolicPrayers.map(function(prayer) {
+        var nivText = prayer.text.replace(/^[\u201C"\u201D]+|[\u201C"\u201D]+$/g, '');
+        var translatedText = getVerseText(prayer.reference, nivText);
+        return {
+            title: escapeHtml(prayer.title),
+            body: '\u201C' + escapeHtml(translatedText) + '\u201D<div class="flashcard-cite">\u2014 ' + escapeHtml(formatRef(prayer.reference)) + '</div>'
+        };
+    });
+}
 
 function initApostolicPrayers() {
     buildApostolicIndex();
     showApostolicIndex();
-
-    if (apostolicListenersAdded) return;
-    const card = document.getElementById('apostolicFlashcard');
-    if (!card) return;
-
-    card.addEventListener('touchstart', function(e) {
-        apostolicTouchStartX = e.touches[0].clientX;
-        apostolicTouchStartY = e.touches[0].clientY;
-    }, { passive: true });
-
-    card.addEventListener('touchend', function(e) {
-        const dx = e.changedTouches[0].clientX - apostolicTouchStartX;
-        const dy = e.changedTouches[0].clientY - apostolicTouchStartY;
-        if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 40) {
-            if (dx < 0) {
-                animateApostolicCard('next');
-            } else {
-                animateApostolicCard('prev');
-            }
-        }
-    }, { passive: true });
-
-    apostolicListenersAdded = true;
 }
 
 function buildApostolicIndex() {
@@ -543,84 +532,10 @@ function showApostolicIndex() {
 }
 
 function openApostolicCard(index) {
-    currentPrayerIndex = index;
-    renderApostolicCard();
-    buildApostolicDots();
+    initStepFlashcard('apostolic', apostolicCards(), index);
     document.getElementById('apostolic-index').style.display = 'none';
     document.getElementById('apostolic-flashcard-view').style.display = '';
     window.scrollTo({ top: 0, behavior: 'smooth' });
-}
-
-function renderApostolicCard() {
-    const prayer = apostolicPrayers[currentPrayerIndex];
-    document.getElementById('apostolicCardTitle').textContent = prayer.title;
-    var nivText = prayer.text.replace(/^[\u201C"\u201D]+|[\u201C"\u201D]+$/g, '');
-    var translatedText = getVerseText(prayer.reference, nivText);
-    document.getElementById('apostolicCardText').textContent = '\u201C' + translatedText + '\u201D';
-    document.getElementById('apostolicCardReference').textContent = '\u2014 ' + formatRef(prayer.reference);
-    document.getElementById('apostolicCardCounter').textContent =
-        (currentPrayerIndex + 1) + ' of ' + apostolicPrayers.length;
-    updateApostolicDots();
-}
-
-function buildApostolicDots() {
-    var dotsEl = document.getElementById('apostolicDots');
-    if (!dotsEl) return;
-    var fragment = document.createDocumentFragment();
-    apostolicPrayers.forEach(function(_, i) {
-        var dot = document.createElement('span');
-        dot.className = 'flashcard-dot' + (i === currentPrayerIndex ? ' active' : '');
-        fragment.appendChild(dot);
-    });
-    dotsEl.innerHTML = '';
-    dotsEl.appendChild(fragment);
-}
-
-function updateApostolicDots() {
-    const dotsEl = document.getElementById('apostolicDots');
-    if (!dotsEl) return;
-    const dots = dotsEl.querySelectorAll('.flashcard-dot');
-    dots.forEach(function(dot, i) {
-        dot.classList.toggle('active', i === currentPrayerIndex);
-    });
-}
-
-var apostolicAnimating = false;
-
-function animateApostolicCard(direction) {
-    if (apostolicAnimating) return;
-    apostolicAnimating = true;
-    var card = document.getElementById('apostolicFlashcard');
-    var outClass = direction === 'next' ? 'slide-out-left' : 'slide-out-right';
-    var inClass  = direction === 'next' ? 'slide-in-right' : 'slide-in-left';
-
-    card.classList.add(outClass);
-    card.addEventListener('animationend', function onOut() {
-        card.removeEventListener('animationend', onOut);
-        card.classList.remove(outClass);
-        if (direction === 'next') {
-            currentPrayerIndex = (currentPrayerIndex + 1) % apostolicPrayers.length;
-        } else {
-            currentPrayerIndex = (currentPrayerIndex - 1 + apostolicPrayers.length) % apostolicPrayers.length;
-        }
-        renderApostolicCard();
-        card.classList.add(inClass);
-        card.addEventListener('animationend', function onIn() {
-            card.removeEventListener('animationend', onIn);
-            card.classList.remove(inClass);
-            apostolicAnimating = false;
-        });
-    });
-}
-
-function nextApostolicPrayer(e) {
-    if (e) e.stopPropagation();
-    animateApostolicCard('next');
-}
-
-function prevApostolicPrayer(e) {
-    if (e) e.stopPropagation();
-    animateApostolicCard('prev');
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -674,37 +589,18 @@ var memoryVerses = [
     }
 ];
 
-var currentVerseIndex = 0;
-var touchStartX = 0;
-var touchStartY = 0;
-var memoryVerseListenersAdded = false;
+function memoryVerseCards() {
+    return memoryVerses.map(function(verse) {
+        return {
+            title: formatRef(verse.reference),
+            body: escapeHtml(getVerseText(verse.reference, verse.text)).replace(/\n\n/g, '<br><br>')
+        };
+    });
+}
 
 function initMemoryVerses() {
     buildMemoryVerseIndex();
     showMemoryVerseIndex();
-
-    if (memoryVerseListenersAdded) return;
-    const card = document.getElementById('memoryVerseFlashcard');
-    if (!card) return;
-
-    card.addEventListener('touchstart', function(e) {
-        touchStartX = e.touches[0].clientX;
-        touchStartY = e.touches[0].clientY;
-    }, { passive: true });
-
-    card.addEventListener('touchend', function(e) {
-        const dx = e.changedTouches[0].clientX - touchStartX;
-        const dy = e.changedTouches[0].clientY - touchStartY;
-        if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 40) {
-            if (dx < 0) {
-                animateCard('next');
-            } else {
-                animateCard('prev');
-            }
-        }
-    }, { passive: true });
-
-    memoryVerseListenersAdded = true;
 }
 
 function buildMemoryVerseIndex() {
@@ -740,86 +636,10 @@ function showMemoryVerseIndex() {
 }
 
 function openMemoryVerseCard(index) {
-    currentVerseIndex = index;
-    renderMemoryVerse();
-    buildDots();
+    initStepFlashcard('memory-verses', memoryVerseCards(), index);
     document.getElementById('memory-verses-index').style.display = 'none';
     document.getElementById('memory-verses-flashcard-view').style.display = '';
     window.scrollTo({ top: 0, behavior: 'smooth' });
-}
-
-function renderMemoryVerse() {
-    var verse = memoryVerses[currentVerseIndex];
-    document.getElementById('flashcardReference').textContent = formatRef(verse.reference);
-    var textEl = document.getElementById('flashcardText');
-    var translatedText = getVerseText(verse.reference, verse.text);
-    if (translatedText.indexOf('\n\n') !== -1) {
-        textEl.innerHTML = translatedText.replace(/\n\n/g, '<br><br>');
-    } else {
-        textEl.textContent = translatedText;
-    }
-    document.getElementById('flashcardCounter').textContent =
-        (currentVerseIndex + 1) + ' of ' + memoryVerses.length;
-    updateDots();
-}
-
-function buildDots() {
-    var dotsEl = document.getElementById('flashcardDots');
-    if (!dotsEl) return;
-    var fragment = document.createDocumentFragment();
-    memoryVerses.forEach(function(_, i) {
-        var dot = document.createElement('span');
-        dot.className = 'flashcard-dot' + (i === currentVerseIndex ? ' active' : '');
-        fragment.appendChild(dot);
-    });
-    dotsEl.innerHTML = '';
-    dotsEl.appendChild(fragment);
-}
-
-function updateDots() {
-    const dotsEl = document.getElementById('flashcardDots');
-    if (!dotsEl) return;
-    dotsEl.querySelectorAll('.flashcard-dot').forEach(function(dot, i) {
-        dot.classList.toggle('active', i === currentVerseIndex);
-    });
-}
-
-var memoryVerseAnimating = false;
-
-function animateCard(direction) {
-    if (memoryVerseAnimating) return;
-    memoryVerseAnimating = true;
-    var card = document.getElementById('memoryVerseFlashcard');
-    var outClass = direction === 'next' ? 'slide-out-left' : 'slide-out-right';
-    var inClass  = direction === 'next' ? 'slide-in-right' : 'slide-in-left';
-
-    card.classList.add(outClass);
-    card.addEventListener('animationend', function onOut() {
-        card.removeEventListener('animationend', onOut);
-        card.classList.remove(outClass);
-        if (direction === 'next') {
-            currentVerseIndex = (currentVerseIndex + 1) % memoryVerses.length;
-        } else {
-            currentVerseIndex = (currentVerseIndex - 1 + memoryVerses.length) % memoryVerses.length;
-        }
-        renderMemoryVerse();
-        card.classList.add(inClass);
-        card.addEventListener('animationend', function onIn() {
-            card.removeEventListener('animationend', onIn);
-            card.classList.remove(inClass);
-            memoryVerseAnimating = false;
-        });
-    });
-}
-
-function nextMemoryVerse(e) {
-    if (e) e.stopPropagation();
-    animateCard('next');
-}
-
-function prevMemoryVerse(e) {
-    if (e) e.stopPropagation();
-    animateCard('prev');
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -901,148 +721,20 @@ var dailyDeclarations = [
     }
 ];
 
-var currentInChristIndex = 0;
-var currentDailyIndex = 0;
-var inChristTouchStartX = 0;
-var inChristTouchStartY = 0;
-var dailyTouchStartX = 0;
-var dailyTouchStartY = 0;
-var inChristListenersAdded = false;
-var dailyListenersAdded = false;
+function declarationCards(type) {
+    var data = type === 'in-christ' ? inChristDeclarations : dailyDeclarations;
+    return data.map(function(item) {
+        var text = type === 'daily' ? getVerseText(item.reference, item.text) : item.text;
+        var ref = type === 'daily' ? formatRef(item.reference) : item.reference;
+        return {
+            title: type === 'in-christ' ? '' : escapeHtml(item.category),
+            body: escapeHtml(text).replace(/\n\n/g, '<br><br>') + '<div class="flashcard-cite">' + escapeHtml(ref) + '</div>'
+        };
+    });
+}
 
 function initDeclarations(type) {
-    if (type === 'in-christ') {
-        currentInChristIndex = 0;
-        renderDeclarationCard('in-christ');
-        buildDeclarationDots('in-christ');
-        if (!inChristListenersAdded) {
-            var card = document.getElementById('inChristFlashcard');
-            if (card) {
-                card.addEventListener('touchstart', function(e) {
-                    inChristTouchStartX = e.touches[0].clientX;
-                    inChristTouchStartY = e.touches[0].clientY;
-                }, { passive: true });
-                card.addEventListener('touchend', function(e) {
-                    var dx = e.changedTouches[0].clientX - inChristTouchStartX;
-                    var dy = e.changedTouches[0].clientY - inChristTouchStartY;
-                    if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 40) {
-                        animateDeclarationCard('in-christ', dx < 0 ? 'next' : 'prev');
-                    }
-                }, { passive: true });
-                inChristListenersAdded = true;
-            }
-        }
-    } else {
-        currentDailyIndex = 0;
-        renderDeclarationCard('daily');
-        buildDeclarationDots('daily');
-        if (!dailyListenersAdded) {
-            var card = document.getElementById('dailyFlashcard');
-            if (card) {
-                card.addEventListener('touchstart', function(e) {
-                    dailyTouchStartX = e.touches[0].clientX;
-                    dailyTouchStartY = e.touches[0].clientY;
-                }, { passive: true });
-                card.addEventListener('touchend', function(e) {
-                    var dx = e.changedTouches[0].clientX - dailyTouchStartX;
-                    var dy = e.changedTouches[0].clientY - dailyTouchStartY;
-                    if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 40) {
-                        animateDeclarationCard('daily', dx < 0 ? 'next' : 'prev');
-                    }
-                }, { passive: true });
-                dailyListenersAdded = true;
-            }
-        }
-    }
-}
-
-function renderDeclarationCard(type) {
-    var data = type === 'in-christ' ? inChristDeclarations : dailyDeclarations;
-    var index = type === 'in-christ' ? currentInChristIndex : currentDailyIndex;
-    var item = data[index];
-    var categoryEl = document.getElementById(type + 'CardCategory');
-    if (categoryEl) categoryEl.textContent = type === 'in-christ' ? '' : item.category;
-    var displayText = item.text;
-    if (type === 'daily') {
-        displayText = getVerseText(item.reference, item.text);
-    }
-    var textEl = document.getElementById(type + 'CardText');
-    if (displayText.indexOf('\n\n') !== -1) {
-        textEl.innerHTML = displayText.replace(/\n\n/g, '<br><br>');
-    } else {
-        textEl.textContent = displayText;
-    }
-    document.getElementById(type + 'CardReference').textContent = type === 'daily' ? formatRef(item.reference) : item.reference;
-    document.getElementById(type + 'Counter').textContent = (index + 1) + ' of ' + data.length;
-    updateDeclarationDots(type);
-}
-
-function buildDeclarationDots(type) {
-    var data = type === 'in-christ' ? inChristDeclarations : dailyDeclarations;
-    var dotsEl = document.getElementById(type + 'Dots');
-    if (!dotsEl) return;
-    var index = type === 'in-christ' ? currentInChristIndex : currentDailyIndex;
-    var fragment = document.createDocumentFragment();
-    data.forEach(function(_, i) {
-        var dot = document.createElement('span');
-        dot.className = 'flashcard-dot' + (i === index ? ' active' : '');
-        fragment.appendChild(dot);
-    });
-    dotsEl.innerHTML = '';
-    dotsEl.appendChild(fragment);
-}
-
-function updateDeclarationDots(type) {
-    var index = type === 'in-christ' ? currentInChristIndex : currentDailyIndex;
-    var dotsEl = document.getElementById(type + 'Dots');
-    if (!dotsEl) return;
-    dotsEl.querySelectorAll('.flashcard-dot').forEach(function(dot, i) {
-        dot.classList.toggle('active', i === index);
-    });
-}
-
-var declarationAnimating = {};
-
-function animateDeclarationCard(type, direction) {
-    if (declarationAnimating[type]) return;
-    declarationAnimating[type] = true;
-    var cardId = type === 'in-christ' ? 'inChristFlashcard' : 'dailyFlashcard';
-    var data = type === 'in-christ' ? inChristDeclarations : dailyDeclarations;
-    var card = document.getElementById(cardId);
-    var outClass = direction === 'next' ? 'slide-out-left' : 'slide-out-right';
-    var inClass  = direction === 'next' ? 'slide-in-right' : 'slide-in-left';
-
-    card.classList.add(outClass);
-    card.addEventListener('animationend', function onOut() {
-        card.removeEventListener('animationend', onOut);
-        card.classList.remove(outClass);
-        if (type === 'in-christ') {
-            currentInChristIndex = direction === 'next'
-                ? (currentInChristIndex + 1) % data.length
-                : (currentInChristIndex - 1 + data.length) % data.length;
-        } else {
-            currentDailyIndex = direction === 'next'
-                ? (currentDailyIndex + 1) % data.length
-                : (currentDailyIndex - 1 + data.length) % data.length;
-        }
-        renderDeclarationCard(type);
-        card.classList.add(inClass);
-        card.addEventListener('animationend', function onIn() {
-            card.removeEventListener('animationend', onIn);
-            card.classList.remove(inClass);
-            declarationAnimating[type] = false;
-        });
-    });
-}
-
-function nextDeclaration(type, e) {
-    if (e) e.stopPropagation();
-    animateDeclarationCard(type, 'next');
-}
-
-function prevDeclaration(type, e) {
-    if (e) e.stopPropagation();
-    animateDeclarationCard(type, 'prev');
+    initStepFlashcard(type, declarationCards(type), 0);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -1087,9 +779,18 @@ var stepFlashcards = {};
 
 var stepFlashcardListenersAdded = {};
 
-function initStepFlashcard(id, cards) {
+function escapeHtml(value) {
+    return String(value)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+}
+
+function initStepFlashcard(id, cards, startIndex) {
     var hadListeners = stepFlashcardListenersAdded[id];
-    stepFlashcards[id] = { cards: cards, index: 0 };
+    var index = typeof startIndex === 'number' ? startIndex : 0;
+    if (index < 0 || index >= cards.length) index = 0;
+    stepFlashcards[id] = { cards: cards, index: index };
     renderStepCard(id);
     buildStepDots(id);
     if (!hadListeners) {
@@ -1501,7 +1202,7 @@ function generateLectioContent() {
 }
 
 function generateAdorationContent() {
-    var scripture = getRandomItem(adorationScriptures);
+    var scripture = getRandomItem(getAdorationPool());
     var translatedText = getVerseText(scripture.reference, scripture.text);
     var translatedRef = formatRef(scripture.reference);
     var adorationElement = document.getElementById('adoration-scripture');
@@ -1510,12 +1211,6 @@ function generateAdorationContent() {
         adorationElement.textContent = '\u201C' + translatedText + '\u201D - ' + translatedRef;
         if (adorationButton) adorationElement.appendChild(adorationButton);
     }
-    document.getElementById('acknowledge-prompt').textContent = scripture.acknowledge;
-    document.getElementById('adore-prompt').textContent = scripture.adore;
-    document.getElementById('surrender-prompt').textContent = scripture.surrender;
-    document.getElementById('transformation-prompt').textContent = scripture.transformation;
-    document.getElementById('adoration-focus').innerHTML = 'Today\'s Focus: ' + scripture.focus + '<br><small>Meditate on this aspect of God\'s character throughout your day.</small>';
-    document.getElementById('adoration-closing').textContent = scripture.closing;
 }
 
 // generateApostolicContent() removed - apostolic prayers now display all prayers statically
