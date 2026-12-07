@@ -1522,6 +1522,7 @@ function initializeTileGrid() {
 
 var PRAYER_SHEET_KEY = 'prayerSheet';
 var SHEET_DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+var SHEET_DAY_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 var prayerSheetMode = 'today';
 var prayerSheetSection = 'daily';
 var prayerSheetFocusId = null;
@@ -1746,7 +1747,11 @@ function renderSlotRows(panel, count, startAt, labelFor, valueFor, kind, isToday
         var label = labelFor(i);
         var today = isToday(i);
         var row = sheetEl('div', 'sheet-row' + (today ? ' sheet-row-today' : ''));
-        row.appendChild(sheetEl('span', 'sheet-row-label' + (kind === 'daily' ? ' sheet-row-label-short' : ''), label));
+        var labelClass = 'sheet-row-label';
+        if (kind === 'daily') labelClass += ' sheet-row-label-short';
+        else if (kind === 'weekly') labelClass += ' sheet-row-label-day';
+        else if (kind === 'monthly') labelClass += ' sheet-row-label-num';
+        row.appendChild(sheetEl('span', labelClass, label));
         if (today) row.appendChild(sheetEl('span', 'sheet-badge', 'Today'));
         var input = document.createElement('input');
         input.className = 'sheet-input';
@@ -1758,7 +1763,7 @@ function renderSlotRows(panel, count, startAt, labelFor, valueFor, kind, isToday
         input.setAttribute('data-key', key);
         input.value = value;
         row.appendChild(input);
-        var removeLabel = kind === 'weekly' ? 'Remove ' + label : (kind === 'daily' ? 'Clear daily prayer ' + label : 'Remove the ' + i + ordinalSuffix(i));
+        var removeLabel = kind === 'weekly' ? 'Remove ' + SHEET_DAY_NAMES[i] : (kind === 'daily' ? 'Clear daily prayer ' + label : 'Remove the ' + i + ordinalSuffix(i));
         var removeAttrs = kind === 'weekly' ? { 'data-day': key } : (kind === 'daily' ? { 'data-index': key } : { 'data-date': key });
         removeAttrs['aria-label'] = removeLabel;
         var removeBtn = sheetButton('Remove', 'sheet-btn sheet-btn-danger', 'clear-' + kind, removeAttrs);
@@ -1774,7 +1779,7 @@ function renderPrayerSheetWeekly(panel, data) {
     appendEditTabs(panel);
     panel.appendChild(sheetEl('h2', 'sheet-heading', 'Weekly'));
     renderSlotRows(panel, 7, 0, function(i) {
-        return SHEET_DAY_NAMES[i];
+        return SHEET_DAY_SHORT[i];
     }, function(key) {
         return data.weekly[key] || '';
     }, 'weekly', function(i) {

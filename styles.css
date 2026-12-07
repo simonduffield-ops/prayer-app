@@ -1233,6 +1233,10 @@ body.dark-mode strong {
 
 .sheet-row-label-short { width: 1.6em; }
 
+.sheet-row-label-num { width: 2.2em; }
+
+.sheet-row-label-day { width: 2.8em; }
+
 .sheet-row > .sheet-btn { margin-left: auto; }
 
 .sheet-row { cursor: text; }
