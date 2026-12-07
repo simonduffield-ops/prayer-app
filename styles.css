@@ -383,7 +383,7 @@ body.dark-mode .translation-picker select {
 
 .tile:active { transform: scale(0.97); }
 
-.tile-icon { width: 20px; height: 20px; flex-shrink: 0; }
+.tile-icon { width: 20px; height: 20px; flex-shrink: 0; color: var(--accent); }
 
 .tile-name {
     font-size: 14px;
@@ -392,11 +392,6 @@ body.dark-mode .translation-picker select {
     letter-spacing: -0.01em;
     text-wrap: pretty;
 }
-
-/* icon tint carries the old categories — no headings needed */
-.tone-purple .tile-icon { color: var(--accent); }
-.tone-teal   .tile-icon { color: var(--accent-teal); }
-.tone-coral  .tile-icon { color: var(--accent-coral); }
 
 /* drag handle */
 .tile-grid:not(.rearranging) .tile-handle {
