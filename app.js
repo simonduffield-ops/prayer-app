@@ -359,6 +359,8 @@ function showTool(tool) {
         initLordsPrayerFlashcard();
     } else if (tool === 'examen') {
         initExamenFlashcard();
+    } else if (tool === 'meditation-questions') {
+        initMeditationQuestions();
     } else if (tool === 'prayer-sheet') {
         initPrayerSheet();
     } else if (tool === 'prayer-time') {
@@ -1313,6 +1315,35 @@ function buildBeatitudesCards() {
 
 var beatitudesCards = buildBeatitudesCards();
 
+function initMeditationQuestions() {
+    var prompts = [
+        'I am the target of the message',
+        'The character of God',
+        'Sin to confess',
+        'Sin to avoid',
+        'Attitude to change',
+        'Promise to believe',
+        'Reasons to be grateful',
+        'Example to follow',
+        'A prayer to pray',
+        'Biblical principles',
+        'Connection with other passages'
+    ];
+    var cards = prompts.map(function(text) {
+        return { title: '', body: text };
+    });
+    cards.push({
+        title: '',
+        body: '<p class="meditation-card-heading">Conclusion and application</p>' +
+            '<ol class="meditation-card-points">' +
+            '<li>What is God speaking to me?</li>' +
+            '<li>What will I do?</li>' +
+            '<li>When will I start?</li>' +
+            '</ol>'
+    });
+    initStepFlashcard('meditation-questions', cards);
+}
+
 function initBeatitudesFlashcard() {
     beatitudesCards = buildBeatitudesCards();
     initStepFlashcard('beatitudes', beatitudesCards);
@@ -1614,6 +1645,7 @@ const DEFAULT_TILE_ORDER = [
     'apostolic',
     'persecuted',
     'lectio',
+    'meditation-questions',
     'beatitudes',
     'gentle-humble',
     'declarations',
@@ -2267,6 +2299,7 @@ var PRAYER_TIME_TOOLS = [
     { id: 'apostolic', name: 'Prayers of the apostles' },
     { id: 'persecuted', name: 'Pray for the persecuted' },
     { id: 'lectio', name: 'Lectio Divina' },
+    { id: 'meditation-questions', name: 'Meditation Questions' },
     { id: 'beatitudes', name: 'The Beatitudes' },
     { id: 'gentle-humble', name: 'Gentle and humble' },
     { id: 'declarations', name: 'Declarations' },

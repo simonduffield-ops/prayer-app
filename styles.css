@@ -1361,6 +1361,38 @@ body.dark-mode strong {
     color: var(--text-muted);
 }
 
+#meditation-questionsFlashcard .flashcard-reference:empty {
+    display: none;
+}
+
+.meditation-card-heading {
+    font-size: 1.15em;
+    margin-bottom: 4px;
+}
+
+.meditation-card-points {
+    list-style: decimal;
+    text-align: left;
+    margin: 16px auto 0;
+    padding-left: 1.35em;
+    max-width: 18em;
+    font-size: 0.95em;
+}
+
+.meditation-card-points li {
+    margin: 10px 0;
+    padding-left: 0.2em;
+}
+
+.meditation-summary {
+    margin-top: 26px;
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-size: 1.05em;
+    line-height: 1.7;
+    color: var(--text-primary);
+}
+
 .sheet-today-card {
     background: var(--bg-section);
     border-radius: var(--radius-card);
