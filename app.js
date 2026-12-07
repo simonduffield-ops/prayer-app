@@ -2278,6 +2278,7 @@ var PRAYER_TIME_TOOLS = [
 ];
 var prayerTimeOrigin = null;
 var prayerTimeOpened = {};
+var prayerTimeEditing = false;
 var prayerTimeBound = false;
 var prayerTimeNextId = 1;
 
@@ -2351,10 +2352,19 @@ function renderPrayerTime() {
     var data = loadPrayerTime();
     panel.replaceChildren();
 
+    var bar = sheetEl('div', 'sheet-toolbar');
+    if (prayerTimeEditing) {
+        bar.appendChild(sheetButton('Done', 'sheet-btn', 'done-editing'));
+    } else {
+        bar.appendChild(sheetButton('Edit', 'sheet-btn sheet-btn-primary', 'start-editing'));
+    }
+    panel.appendChild(bar);
+
     if (!data.steps.length) {
         panel.appendChild(sheetEl('p', 'ptime-empty', 'Add a step to build this Prayer Time.'));
     }
 
+    var list = sheetEl('div', 'ptime-list');
     data.steps.forEach(function(step, index) {
         var name = prayerTimeToolName(step.tool);
         var row = sheetEl('div', 'ptime-step');
@@ -2362,50 +2372,67 @@ function renderPrayerTime() {
         open.type = 'button';
         open.setAttribute('data-action', 'open-step');
         open.setAttribute('data-id', step.id);
-        open.setAttribute('aria-label', 'Open ' + name);
+        open.setAttribute('aria-label', prayerTimeOpened[step.id] ? name + ', opened' : 'Open ' + name);
         open.appendChild(sheetEl('span', null, name));
         if (prayerTimeOpened[step.id]) {
-            open.appendChild(sheetEl('span', 'ptime-opened', 'Opened'));
+            var tick = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+            tick.setAttribute('class', 'ptime-opened');
+            tick.setAttribute('viewBox', '0 0 24 24');
+            tick.setAttribute('aria-hidden', 'true');
+            var mark = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+            mark.setAttribute('d', 'M5 12.5l4.2 4.2L19 7.2');
+            mark.setAttribute('fill', 'none');
+            mark.setAttribute('stroke', 'currentColor');
+            mark.setAttribute('stroke-width', '2.2');
+            mark.setAttribute('stroke-linecap', 'round');
+            mark.setAttribute('stroke-linejoin', 'round');
+            tick.appendChild(mark);
+            open.appendChild(tick);
         }
         row.appendChild(open);
 
-        var actions = sheetEl('div', 'ptime-actions');
-        var up = sheetButton('Up', 'sheet-btn', 'move-up', {
-            'data-id': step.id,
-            'aria-label': 'Move ' + name + ' up'
-        });
-        up.disabled = index === 0;
-        actions.appendChild(up);
-        var down = sheetButton('Down', 'sheet-btn', 'move-down', {
-            'data-id': step.id,
-            'aria-label': 'Move ' + name + ' down'
-        });
-        down.disabled = index === data.steps.length - 1;
-        actions.appendChild(down);
+        if (prayerTimeEditing) {
+            var actions = sheetEl('div', 'ptime-actions');
+            var up = sheetButton('Up', 'sheet-btn', 'move-up', {
+                'data-id': step.id,
+                'aria-label': 'Move ' + name + ' up'
+            });
+            up.disabled = index === 0;
+            actions.appendChild(up);
+            var down = sheetButton('Down', 'sheet-btn', 'move-down', {
+                'data-id': step.id,
+                'aria-label': 'Move ' + name + ' down'
+            });
+            down.disabled = index === data.steps.length - 1;
+            actions.appendChild(down);
 
-        var label = sheetEl('label', 'ptime-change', 'Change');
-        var select = document.createElement('select');
-        select.setAttribute('data-change', step.id);
-        select.setAttribute('aria-label', 'Change ' + name);
-        PRAYER_TIME_TOOLS.forEach(function(tool) {
-            var option = document.createElement('option');
-            option.value = tool.id;
-            option.textContent = tool.name;
-            if (tool.id === step.tool) option.selected = true;
-            select.appendChild(option);
-        });
-        label.appendChild(select);
-        actions.appendChild(label);
+            var label = sheetEl('label', 'ptime-change', 'Change');
+            var select = document.createElement('select');
+            select.setAttribute('data-change', step.id);
+            select.setAttribute('aria-label', 'Change ' + name);
+            PRAYER_TIME_TOOLS.forEach(function(tool) {
+                var option = document.createElement('option');
+                option.value = tool.id;
+                option.textContent = tool.name;
+                if (tool.id === step.tool) option.selected = true;
+                select.appendChild(option);
+            });
+            label.appendChild(select);
+            actions.appendChild(label);
 
-        actions.appendChild(sheetButton('Remove', 'sheet-btn sheet-btn-danger', 'remove-step', {
-            'data-id': step.id,
-            'aria-label': 'Remove ' + name
-        }));
-        row.appendChild(actions);
-        panel.appendChild(row);
+            actions.appendChild(sheetButton('Remove', 'sheet-btn sheet-btn-danger', 'remove-step', {
+                'data-id': step.id,
+                'aria-label': 'Remove ' + name
+            }));
+            row.appendChild(actions);
+        }
+        list.appendChild(row);
     });
+    if (data.steps.length) panel.appendChild(list);
 
-    panel.appendChild(sheetButton('Add step', 'sheet-btn sheet-btn-primary', 'add-step'));
+    if (prayerTimeEditing) {
+        panel.appendChild(sheetButton('Add step', 'sheet-btn sheet-btn-primary', 'add-step'));
+    }
 }
 
 function prayerTimeAction(action, source) {
@@ -2415,6 +2442,16 @@ function prayerTimeAction(action, source) {
     data.steps.forEach(function(step, i) {
         if (step.id === id) index = i;
     });
+    if (action === 'start-editing') {
+        prayerTimeEditing = true;
+        renderPrayerTime();
+        return;
+    }
+    if (action === 'done-editing') {
+        prayerTimeEditing = false;
+        renderPrayerTime();
+        return;
+    }
     if (action === 'open-step') {
         if (index < 0) return;
         prayerTimeOrigin = id;
@@ -2474,6 +2511,7 @@ function initPrayerTime() {
         });
         prayerTimeBound = true;
     }
+    prayerTimeEditing = false;
     renderPrayerTime();
 }
 

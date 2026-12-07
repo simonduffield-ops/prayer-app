@@ -1524,10 +1524,14 @@ body.dark-mode strong {
     font-weight: 600;
 }
 
-.ptime-step {
-    padding: 10px 0;
-    border-bottom: 0.5px solid var(--border-subtle);
+.ptime-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 8px 0 0;
 }
+
+.ptime-step { margin: 0; }
 
 .ptime-open {
     width: 100%;
@@ -1536,21 +1540,38 @@ body.dark-mode strong {
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    padding: 6px 0;
-    border: 0;
-    background: transparent;
+    padding: 14px 16px;
+    background: var(--bg-card);
+    border: 0.5px solid var(--border-card);
+    border-radius: var(--radius-sm);
+    box-shadow: var(--shadow-card);
     color: var(--text-primary);
     font-family: var(--font-serif);
-    font-size: 1.2em;
+    font-size: 1.05em;
+    line-height: 1.35;
     text-align: left;
     cursor: pointer;
+    transition: border-color var(--transition-fast);
+}
+
+.ptime-open:hover,
+.ptime-open:focus-visible {
+    border-color: #534AB7;
+}
+
+body.dark-mode .ptime-open {
+    border-color: rgba(143, 163, 255, 0.15);
+}
+
+body.dark-mode .ptime-open:hover,
+body.dark-mode .ptime-open:focus-visible {
+    border-color: var(--accent);
 }
 
 .ptime-opened {
     flex-shrink: 0;
-    font-family: var(--font-ui);
-    font-size: 0.75em;
-    font-weight: 600;
+    width: 18px;
+    height: 18px;
     color: var(--accent);
 }
 
@@ -1559,6 +1580,7 @@ body.dark-mode strong {
     flex-wrap: wrap;
     align-items: center;
     gap: 8px;
+    margin-top: 8px;
 }
 
 .ptime-change {
