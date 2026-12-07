@@ -1415,6 +1415,7 @@ function showMainMenu() {
         showTool('prayer-time');
         return;
     }
+    prayerTimeOpened = {};
     clearPrayerTimeChrome();
     document.getElementById('main-menu').style.display = '';
     document.querySelectorAll('.prayer-content').forEach(function(content) {
