@@ -361,7 +361,10 @@ function showTool(tool) {
         initExamenFlashcard();
     } else if (tool === 'prayer-sheet') {
         initPrayerSheet();
+    } else if (tool === 'prayer-time') {
+        initPrayerTime();
     }
+    syncPrayerTimeChrome(tool);
 }
 
 function showCreed(creed, e) {
@@ -1405,6 +1408,14 @@ function initLordsPrayerFlashcard() {
 // ─────────────────────────────────────────────────────────────────────────────
 
 function showMainMenu() {
+    if (prayerTimeOrigin) {
+        prayerTimeOpened[prayerTimeOrigin] = true;
+        prayerTimeOrigin = null;
+        clearPrayerTimeChrome();
+        showTool('prayer-time');
+        return;
+    }
+    clearPrayerTimeChrome();
     document.getElementById('main-menu').style.display = '';
     document.querySelectorAll('.prayer-content').forEach(function(content) {
         content.classList.remove('active');
@@ -1596,6 +1607,7 @@ function dismissUpdateNotification() {
 const TILE_ORDER_KEY = 'tileOrder';
 const DEFAULT_TILE_ORDER = [
     'affirmation',
+    'prayer-time',
     'prayer-sheet',
     'memory-verses',
     'apostolic',
@@ -2243,6 +2255,226 @@ function initPrayerSheet() {
         prayerSheetBound = true;
     }
     renderPrayerSheet();
+}
+
+// ── Prayer time ──────────────────────────────────────────────────────────────
+
+var PRAYER_TIME_KEY = 'prayerTime';
+var PRAYER_TIME_TOOLS = [
+    { id: 'affirmation', name: 'Daily prayer' },
+    { id: 'memory-verses', name: 'Memory verses' },
+    { id: 'apostolic', name: 'Prayers of the apostles' },
+    { id: 'persecuted', name: 'Pray for the persecuted' },
+    { id: 'lectio', name: 'Lectio Divina' },
+    { id: 'beatitudes', name: 'The Beatitudes' },
+    { id: 'gentle-humble', name: 'Gentle and humble' },
+    { id: 'declarations', name: 'Declarations' },
+    { id: 'adoration', name: 'Adoration' },
+    { id: 'prayerset', name: "The Lord's Prayer" },
+    { id: 'examen', name: 'The Examen' },
+    { id: 'written-prayers', name: 'Written prayers' },
+    { id: 'creeds', name: 'Creeds' },
+    { id: 'prayer-sheet', name: 'Prayer List' }
+];
+var prayerTimeOrigin = null;
+var prayerTimeOpened = {};
+var prayerTimeBound = false;
+var prayerTimeNextId = 1;
+
+function prayerTimeToolName(id) {
+    for (var i = 0; i < PRAYER_TIME_TOOLS.length; i++) {
+        if (PRAYER_TIME_TOOLS[i].id === id) return PRAYER_TIME_TOOLS[i].name;
+    }
+    return '';
+}
+
+function defaultPrayerTime() {
+    return {
+        steps: [
+            { id: 'pt-daily', tool: 'affirmation' },
+            { id: 'pt-adoration', tool: 'adoration' },
+            { id: 'pt-list', tool: 'prayer-sheet' },
+            { id: 'pt-apostles', tool: 'apostolic' }
+        ]
+    };
+}
+
+function loadPrayerTime() {
+    try {
+        var saved = JSON.parse(localStorage.getItem(PRAYER_TIME_KEY));
+        if (!saved || !Array.isArray(saved.steps)) return defaultPrayerTime();
+        var steps = [];
+        saved.steps.forEach(function(step) {
+            if (!step || typeof step.id !== 'string' || !prayerTimeToolName(step.tool)) return;
+            steps.push({ id: step.id, tool: step.tool });
+        });
+        return { steps: steps };
+    } catch (e) {
+        return defaultPrayerTime();
+    }
+}
+
+function savePrayerTime(data) {
+    localStorage.setItem(PRAYER_TIME_KEY, JSON.stringify(data));
+}
+
+function prayerTimeNewId() {
+    prayerTimeNextId += 1;
+    return 'pt-' + Date.now().toString(36) + prayerTimeNextId;
+}
+
+function clearPrayerTimeChrome() {
+    document.querySelectorAll('.prayer-time-from').forEach(function(el) { el.remove(); });
+    document.querySelectorAll('.prayer-banner-back').forEach(function(btn) {
+        btn.setAttribute('aria-label', 'Back');
+    });
+}
+
+function syncPrayerTimeChrome(tool) {
+    clearPrayerTimeChrome();
+    if (!prayerTimeOrigin || tool === 'prayer-time') return;
+    var content = document.getElementById(tool + '-content');
+    if (!content) return;
+    var back = content.querySelector('.prayer-banner-back');
+    if (back) back.setAttribute('aria-label', 'Back to Prayer Time');
+    var banner = content.querySelector('.prayer-banner');
+    if (!banner) return;
+    var strip = document.createElement('p');
+    strip.className = 'prayer-time-from';
+    strip.textContent = 'Prayer Time';
+    banner.insertAdjacentElement('afterend', strip);
+}
+
+function renderPrayerTime() {
+    var panel = document.getElementById('prayer-time-panel');
+    if (!panel) return;
+    var data = loadPrayerTime();
+    panel.replaceChildren();
+
+    if (!data.steps.length) {
+        panel.appendChild(sheetEl('p', 'ptime-empty', 'Add a step to build this Prayer Time.'));
+    }
+
+    data.steps.forEach(function(step, index) {
+        var name = prayerTimeToolName(step.tool);
+        var row = sheetEl('div', 'ptime-step');
+        var open = sheetEl('button', 'ptime-open');
+        open.type = 'button';
+        open.setAttribute('data-action', 'open-step');
+        open.setAttribute('data-id', step.id);
+        open.setAttribute('aria-label', 'Open ' + name);
+        open.appendChild(sheetEl('span', null, name));
+        if (prayerTimeOpened[step.id]) {
+            open.appendChild(sheetEl('span', 'ptime-opened', 'Opened'));
+        }
+        row.appendChild(open);
+
+        var actions = sheetEl('div', 'ptime-actions');
+        var up = sheetButton('Up', 'sheet-btn', 'move-up', {
+            'data-id': step.id,
+            'aria-label': 'Move ' + name + ' up'
+        });
+        up.disabled = index === 0;
+        actions.appendChild(up);
+        var down = sheetButton('Down', 'sheet-btn', 'move-down', {
+            'data-id': step.id,
+            'aria-label': 'Move ' + name + ' down'
+        });
+        down.disabled = index === data.steps.length - 1;
+        actions.appendChild(down);
+
+        var label = sheetEl('label', 'ptime-change', 'Change');
+        var select = document.createElement('select');
+        select.setAttribute('data-change', step.id);
+        select.setAttribute('aria-label', 'Change ' + name);
+        PRAYER_TIME_TOOLS.forEach(function(tool) {
+            var option = document.createElement('option');
+            option.value = tool.id;
+            option.textContent = tool.name;
+            if (tool.id === step.tool) option.selected = true;
+            select.appendChild(option);
+        });
+        label.appendChild(select);
+        actions.appendChild(label);
+
+        actions.appendChild(sheetButton('Remove', 'sheet-btn sheet-btn-danger', 'remove-step', {
+            'data-id': step.id,
+            'aria-label': 'Remove ' + name
+        }));
+        row.appendChild(actions);
+        panel.appendChild(row);
+    });
+
+    panel.appendChild(sheetButton('Add step', 'sheet-btn sheet-btn-primary', 'add-step'));
+}
+
+function prayerTimeAction(action, source) {
+    var data = loadPrayerTime();
+    var id = source.getAttribute('data-id');
+    var index = -1;
+    data.steps.forEach(function(step, i) {
+        if (step.id === id) index = i;
+    });
+    if (action === 'open-step') {
+        if (index < 0) return;
+        prayerTimeOrigin = id;
+        showTool(data.steps[index].tool);
+        return;
+    }
+    if (action === 'move-up' && index > 0) {
+        var earlier = data.steps[index - 1];
+        data.steps[index - 1] = data.steps[index];
+        data.steps[index] = earlier;
+        savePrayerTime(data);
+        renderPrayerTime();
+        return;
+    }
+    if (action === 'move-down' && index >= 0 && index < data.steps.length - 1) {
+        var later = data.steps[index + 1];
+        data.steps[index + 1] = data.steps[index];
+        data.steps[index] = later;
+        savePrayerTime(data);
+        renderPrayerTime();
+        return;
+    }
+    if (action === 'remove-step' && index >= 0) {
+        data.steps.splice(index, 1);
+        delete prayerTimeOpened[id];
+        savePrayerTime(data);
+        renderPrayerTime();
+        return;
+    }
+    if (action === 'add-step') {
+        data.steps.push({ id: prayerTimeNewId(), tool: 'affirmation' });
+        savePrayerTime(data);
+        renderPrayerTime();
+    }
+}
+
+function initPrayerTime() {
+    var panel = document.getElementById('prayer-time-panel');
+    if (panel && !prayerTimeBound) {
+        panel.addEventListener('click', function(e) {
+            var source = e.target.closest('[data-action]');
+            if (!source || !panel.contains(source)) return;
+            prayerTimeAction(source.getAttribute('data-action'), source);
+        });
+        panel.addEventListener('change', function(e) {
+            var select = e.target;
+            if (!select || !select.getAttribute || !select.getAttribute('data-change')) return;
+            var stepId = select.getAttribute('data-change');
+            var data = loadPrayerTime();
+            data.steps.forEach(function(step) {
+                if (step.id !== stepId || step.tool === select.value) return;
+                step.tool = select.value;
+                delete prayerTimeOpened[stepId];
+            });
+            savePrayerTime(data);
+            renderPrayerTime();
+        });
+        prayerTimeBound = true;
+    }
+    renderPrayerTime();
 }
 
 // Initialize with fresh content on every page load
