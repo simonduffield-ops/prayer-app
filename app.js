@@ -350,7 +350,7 @@ function showTool(tool) {
     renderToolContent(tool);
 
     document.getElementById(tool + '-content').classList.add('active');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    scrollContentToTop();
 
     if (tool === 'memory-verses') {
         initMemoryVerses();
@@ -381,6 +381,8 @@ function showTool(tool) {
         back.textContent = toLibrary ? '\u2190 All tools' : '\u2190 Today';
         back.setAttribute('aria-label', toLibrary ? 'Back to all tools' : 'Back to Today');
     }
+    armFlowNavigation();
+    updateFlowChrome();
 }
 
 function showCreed(creed, e) {
@@ -536,14 +538,16 @@ function buildApostolicIndex() {
 function showApostolicIndex() {
     document.getElementById('apostolic-index').style.display = '';
     document.getElementById('apostolic-flashcard-view').style.display = 'none';
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    scrollContentToTop();
+    if (typeof updateFlowChrome === 'function') updateFlowChrome();
 }
 
 function openApostolicCard(index) {
     initStepFlashcard('apostolic', apostolicCards(), index);
     document.getElementById('apostolic-index').style.display = 'none';
     document.getElementById('apostolic-flashcard-view').style.display = '';
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    scrollContentToTop();
+    if (typeof updateFlowChrome === 'function') updateFlowChrome();
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -1010,14 +1014,16 @@ function buildMemoryVerseIndex() {
 function showMemoryVerseIndex() {
     document.getElementById('memory-verses-index').style.display = '';
     document.getElementById('memory-verses-flashcard-view').style.display = 'none';
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    scrollContentToTop();
+    if (typeof updateFlowChrome === 'function') updateFlowChrome();
 }
 
 function openMemoryVerseCard(index) {
     initStepFlashcard('memory-verses', memoryVerseCards(), index);
     document.getElementById('memory-verses-index').style.display = 'none';
     document.getElementById('memory-verses-flashcard-view').style.display = '';
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    scrollContentToTop();
+    if (typeof updateFlowChrome === 'function') updateFlowChrome();
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -1202,6 +1208,7 @@ function renderStepCard(id) {
     var counterEl = document.getElementById(id + 'Counter');
     if (counterEl) counterEl.textContent = (state.index + 1) + ' of ' + state.cards.length;
     updateStepDots(id);
+    if (typeof updateFlowChrome === 'function') updateFlowChrome();
 }
 
 function buildStepDots(id) {
@@ -1511,6 +1518,7 @@ function showMainMenu() {
     if (todayOriginTool) {
         markTodayTool(todayOriginTool);
         todayOriginTool = null;
+        todayOriginStepId = null;
     }
     prayerTimeOpened = {};
     clearPrayerTimeChrome();
@@ -1521,11 +1529,13 @@ function showMainMenu() {
     placeTranslationPicker(null);
     showHomeView(homeView);
     renderToday();
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    scrollContentToTop();
+    updateFlowChrome();
 }
 
 var homeView = 'today';
 var todayOriginTool = null;
+var todayOriginStepId = null;
 var TODAY_PROGRESS_KEY = 'todayProgress';
 
 function todayKey() {
@@ -1577,6 +1587,7 @@ function placeTranslationPicker(tool) {
 function openTodayStep(step) {
     prayerTimeOrigin = null;
     todayOriginTool = step.tool;
+    todayOriginStepId = step.id;
     showTool(step.tool);
 }
 
@@ -2728,6 +2739,335 @@ function initPrayerTime() {
     renderPrayerTime();
 }
 
+// ── Scroll past the end to continue ─────────────────────────────────────────
+// One more pull at the bottom of a step opens the next prayer step.
+// On the last step, that pull returns to the screen you came from.
+// A card opened from a list (a memory verse, an apostolic prayer) closes
+// back to its list. A tool opened on its own steps through its own cards,
+// then closes.
+
+var FLOW_THRESHOLD = 72;
+var flowPull = 0;
+var flowWheelPull = 0;
+var flowWheelTimer = null;
+var flowLockUntil = 0;
+var flowJump = false;
+var flowGesture = null;
+var flowListening = false;
+
+function scrollContentToTop() {
+    var jump = flowJump;
+    flowJump = false;
+    window.scrollTo({ top: 0, behavior: jump ? 'auto' : 'smooth' });
+    var until = Date.now() + (jump ? 900 : 400);
+    if (until > flowLockUntil) flowLockUntil = until;
+}
+
+function armFlowNavigation() {
+    var until = Date.now() + 450;
+    if (until > flowLockUntil) flowLockUntil = until;
+    resetFlowPull();
+}
+
+function activeToolId() {
+    var menu = document.getElementById('main-menu');
+    if (menu && menu.style.display !== 'none') return null;
+    var el = document.querySelector('.prayer-content.active');
+    if (!el || !el.id) return null;
+    return el.id.slice(0, -'-content'.length);
+}
+
+function flowAtBottom() {
+    var doc = document.scrollingElement || document.documentElement;
+    return doc.scrollTop + doc.clientHeight >= doc.scrollHeight - 4;
+}
+
+function flowSession() {
+    var data = loadPrayerTime();
+    var id = prayerTimeOrigin || todayOriginStepId;
+    if (!id) return null;
+    var index = -1;
+    data.steps.forEach(function(step, i) {
+        if (step.id === id) index = i;
+    });
+    if (index < 0) return null;
+    return {
+        steps: data.steps,
+        index: index,
+        kind: prayerTimeOrigin ? 'prayer-time' : 'today'
+    };
+}
+
+function flowNestedBack() {
+    var tool = activeToolId();
+    if (tool === 'apostolic') {
+        var apostolic = document.getElementById('apostolic-flashcard-view');
+        if (apostolic && apostolic.style.display !== 'none') {
+            return { action: 'apostolic-index', label: 'All prayers' };
+        }
+    }
+    if (tool === 'memory-verses') {
+        var memory = document.getElementById('memory-verses-flashcard-view');
+        if (memory && memory.style.display !== 'none') {
+            return { action: 'memory-index', label: 'All verses' };
+        }
+    }
+    return null;
+}
+
+function flowCardState(tool) {
+    var state = tool && stepFlashcards[tool];
+    if (!state || !state.cards || state.cards.length < 2) return null;
+    var card = document.getElementById(tool + 'Flashcard');
+    if (!card || card.offsetParent === null) return null;
+    return state;
+}
+
+function flowDestination() {
+    var nested = flowNestedBack();
+    if (nested) return nested;
+
+    var session = flowSession();
+    if (session) {
+        var next = session.steps[session.index + 1];
+        if (next) {
+            return {
+                action: 'next-step',
+                label: 'Next · ' + prayerTimeToolName(next.tool),
+                step: next,
+                session: session
+            };
+        }
+        return { action: 'close', label: session.kind === 'today' ? 'Back to Today' : 'Done' };
+    }
+
+    var tool = activeToolId();
+    var cards = flowCardState(tool);
+    if (cards && !stepCardAnimating[tool] && cards.index < cards.cards.length - 1) {
+        return { action: 'next-card', label: 'Next', tool: tool };
+    }
+
+    var back = tool && document.querySelector('#' + tool + '-content .prayer-banner-back');
+    var label = back ? back.textContent.replace(/^\s+|\s+$/g, '') : 'Back';
+    if (!label || label === '\u2190') label = 'Back';
+    return { action: 'close', label: label };
+}
+
+function flowPillModel() {
+    var tool = activeToolId();
+    if (!tool) return null;
+
+    if (flowNestedBack()) {
+        var nestedCards = flowCardState(tool);
+        if (!nestedCards) return null;
+        return {
+            count: nestedCards.cards.length,
+            index: nestedCards.index,
+            label: (nestedCards.index + 1) + ' of ' + nestedCards.cards.length
+        };
+    }
+
+    var session = flowSession();
+    if (session && session.steps.length > 1) {
+        return {
+            count: session.steps.length,
+            index: session.index,
+            label: 'Step ' + (session.index + 1) + ' of ' + session.steps.length
+        };
+    }
+
+    var cards = flowCardState(tool);
+    if (!cards) return null;
+    return {
+        count: cards.cards.length,
+        index: cards.index,
+        label: (cards.index + 1) + ' of ' + cards.cards.length
+    };
+}
+
+function updateFlowChrome() {
+    var pill = document.getElementById('flow-pill');
+    var hint = document.getElementById('flow-hint');
+    if (!pill || !hint) return;
+    var model = flowPillModel();
+    document.body.classList.toggle('has-flow-pill', !!model);
+    if (!model) {
+        pill.hidden = true;
+        pill.replaceChildren();
+        if (flowPull <= 0) hint.classList.remove('is-on', 'is-ready', 'is-rest');
+        return;
+    }
+    pill.hidden = false;
+    pill.setAttribute('aria-label', model.label);
+    pill.classList.toggle('is-dense', model.count > 10);
+    pill.replaceChildren();
+    for (var i = 0; i < model.count; i++) {
+        var dot = document.createElement('span');
+        dot.className = 'flow-dot' + (i === model.index ? ' is-current' : '');
+        pill.appendChild(dot);
+    }
+    var current = pill.querySelector('.is-current');
+    if (current) {
+        pill.scrollTop = current.offsetTop - (pill.clientHeight / 2) + (current.offsetHeight / 2);
+    }
+    updateFlowRestHint();
+}
+
+function updateFlowRestHint() {
+    var hint = document.getElementById('flow-hint');
+    if (!hint || flowPull > 0) return;
+    if (!activeToolId() || !flowAtBottom()) {
+        hint.classList.remove('is-on', 'is-ready', 'is-rest');
+        return;
+    }
+    var dest = flowDestination();
+    hint.textContent = dest ? dest.label : '';
+    hint.classList.add('is-on', 'is-rest');
+    hint.classList.remove('is-ready');
+}
+
+function setFlowPull(px) {
+    if (px <= 0) {
+        resetFlowPull();
+        return;
+    }
+    flowPull = px;
+    var hint = document.getElementById('flow-hint');
+    var content = document.querySelector('.prayer-content.active');
+    var dest = flowDestination();
+    if (hint && dest) {
+        hint.textContent = dest.label;
+        hint.classList.add('is-on');
+        hint.classList.remove('is-rest');
+        hint.classList.toggle('is-ready', flowPull >= FLOW_THRESHOLD);
+    }
+    if (content && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        var shift = Math.min(flowPull * 0.28, 48);
+        content.style.transform = 'translateY(' + (-shift) + 'px)';
+    }
+}
+
+function resetFlowPull() {
+    flowPull = 0;
+    flowWheelPull = 0;
+    var content = document.querySelector('.prayer-content.active');
+    if (content) content.style.transform = '';
+    updateFlowRestHint();
+}
+
+function flowCanPull(target) {
+    if (Date.now() < flowLockUntil) return false;
+    if (!activeToolId()) return false;
+    if (target && target.closest && target.closest('input, textarea, select, [contenteditable="true"]')) return false;
+    return true;
+}
+
+function commitFlowPull() {
+    if (flowPull < FLOW_THRESHOLD) {
+        resetFlowPull();
+        return;
+    }
+    var dest = flowDestination();
+    flowPull = 0;
+    flowWheelPull = 0;
+    flowLockUntil = Date.now() + 900;
+    var content = document.querySelector('.prayer-content.active');
+    if (content) content.style.transform = '';
+    var hint = document.getElementById('flow-hint');
+    if (hint) hint.classList.remove('is-on', 'is-ready', 'is-rest');
+    if (!dest) return;
+    flowJump = true;
+    if (dest.action === 'apostolic-index') {
+        showApostolicIndex();
+        return;
+    }
+    if (dest.action === 'memory-index') {
+        showMemoryVerseIndex();
+        return;
+    }
+    if (dest.action === 'next-card') {
+        animateStepCard(dest.tool, 'next');
+        scrollContentToTop();
+        return;
+    }
+    if (dest.action === 'next-step') {
+        if (dest.session.kind === 'prayer-time') {
+            prayerTimeOpened[prayerTimeOrigin] = true;
+            prayerTimeOrigin = dest.step.id;
+        } else {
+            markTodayTool(todayOriginTool);
+            todayOriginTool = dest.step.tool;
+            todayOriginStepId = dest.step.id;
+        }
+        showTool(dest.step.tool);
+        return;
+    }
+    showMainMenu();
+}
+
+function initFlowNavigation() {
+    if (flowListening) return;
+    flowListening = true;
+
+    window.addEventListener('scroll', function() {
+        updateFlowRestHint();
+    }, { passive: true });
+
+    window.addEventListener('wheel', function(e) {
+        if (!flowCanPull(e.target) || !flowAtBottom() || e.deltaY <= 0) {
+            if (flowWheelPull) resetFlowPull();
+            return;
+        }
+        flowWheelPull += e.deltaY;
+        setFlowPull(flowWheelPull);
+        if (flowWheelPull >= FLOW_THRESHOLD) commitFlowPull();
+        clearTimeout(flowWheelTimer);
+        flowWheelTimer = setTimeout(function() {
+            if (flowPull > 0 && flowPull < FLOW_THRESHOLD) resetFlowPull();
+        }, 280);
+    }, { passive: true });
+
+    window.addEventListener('touchstart', function(e) {
+        if (e.touches.length !== 1) {
+            flowGesture = null;
+            return;
+        }
+        flowGesture = {
+            y: e.touches[0].clientY,
+            ignore: !flowCanPull(e.target),
+            armed: flowAtBottom()
+        };
+    }, { passive: true });
+
+    window.addEventListener('touchmove', function(e) {
+        if (!flowGesture || flowGesture.ignore) return;
+        if (!flowGesture.armed) {
+            if (flowAtBottom()) {
+                flowGesture.armed = true;
+                flowGesture.y = e.touches[0].clientY;
+            }
+            return;
+        }
+        if (!flowAtBottom()) {
+            setFlowPull(0);
+            return;
+        }
+        var dy = flowGesture.y - e.touches[0].clientY;
+        if (dy <= 0) setFlowPull(0);
+        else setFlowPull(dy);
+    }, { passive: true });
+
+    window.addEventListener('touchend', function() {
+        if (flowGesture && !flowGesture.ignore) commitFlowPull();
+        flowGesture = null;
+    }, { passive: true });
+
+    window.addEventListener('touchcancel', function() {
+        flowGesture = null;
+        resetFlowPull();
+    }, { passive: true });
+}
+
 // Keep the screen awake while the app is open (phones otherwise dim mid-prayer).
 var screenWakeLock = null;
 
@@ -2761,6 +3101,7 @@ document.addEventListener('DOMContentLoaded', function() {
         // Restore tile order and enable drag-to-reorder
         initializeTileGrid();
         initHome();
+        initFlowNavigation();
         initPassageLookups();
 
         // Load daily content based on day of year (guarantees cycling through all content)

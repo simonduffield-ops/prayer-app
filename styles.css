@@ -518,6 +518,11 @@ body.dark-mode .translation-picker select {
 .prayer-content.active {
     display: block;
     animation: fadeIn 0.4s ease;
+    padding-bottom: 76px;
+}
+
+body.has-flow-pill .prayer-content.active {
+    padding-right: 36px;
 }
 
 @keyframes fadeIn {
@@ -1597,3 +1602,78 @@ body.dark-mode .ptime-open:focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 2px;
 }
+
+/* Scroll-to-continue: progress through the steps of this prayer */
+.flow-pill {
+    position: fixed;
+    z-index: 30;
+    right: max(8px, calc((100vw - 600px) / 2 + 8px));
+    top: 46%;
+    transform: translateY(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    width: 22px;
+    max-height: 42vh;
+    padding: 8px 0;
+    border-radius: 999px;
+    background: rgba(22, 22, 28, 0.82);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+    overflow-x: hidden;
+    overflow-y: auto;
+    scrollbar-width: none;
+    pointer-events: none;
+}
+
+.flow-pill::-webkit-scrollbar { display: none; }
+
+.flow-pill[hidden] { display: none; }
+
+.flow-pill.is-dense { gap: 4px; }
+
+.flow-dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 99px;
+    background: rgba(255, 255, 255, 0.38);
+    flex-shrink: 0;
+}
+
+.flow-dot.is-current {
+    height: 14px;
+    background: #fff;
+}
+
+.flow-pill.is-dense .flow-dot.is-current { height: 10px; }
+
+.flow-hint {
+    position: fixed;
+    z-index: 30;
+    left: 50%;
+    bottom: calc(16px + env(safe-area-inset-bottom));
+    transform: translateX(-50%) translateY(6px);
+    max-width: calc(100vw - 48px);
+    padding: 8px 14px;
+    border-radius: 999px;
+    background: rgba(22, 22, 28, 0.82);
+    color: #fff;
+    font-family: var(--font-ui);
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.2;
+    text-align: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.15s ease, transform 0.15s ease, background 0.15s ease;
+}
+
+.flow-hint.is-on {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+}
+
+.flow-hint.is-rest { opacity: 0.72; }
+
+.flow-hint.is-ready { background: var(--accent-dark); }
