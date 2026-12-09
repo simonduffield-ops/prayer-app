@@ -634,6 +634,20 @@ body.dark-mode .step-title {
     line-height: 1.8;
 }
 
+.step > div > p.prayer-line {
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-weight: 600;
+    font-size: 1.15em;
+    line-height: 1.55;
+    color: #534AB7;
+    margin: 22px 0 2px;
+}
+
+body.dark-mode .step > div > p.prayer-line {
+    color: var(--accent);
+}
+
 /* --- Reflection Box --- */
 .reflection-box {
     background: var(--bg-card);

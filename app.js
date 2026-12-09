@@ -1823,6 +1823,7 @@ function dismissUpdateNotification() {
 // Tile grid order (persisted between sessions)
 const TILE_ORDER_KEY = 'tileOrder';
 const DEFAULT_TILE_ORDER = [
+    'daily',
     'affirmation',
     'prayer-time',
     'prayer-sheet',
@@ -2484,6 +2485,7 @@ function initPrayerSheet() {
 
 var PRAYER_TIME_KEY = 'prayerTime';
 var PRAYER_TIME_TOOLS = [
+    { id: 'daily', name: 'Daily' },
     { id: 'affirmation', name: 'Daily prayer' },
     { id: 'memory-verses', name: 'Memory verses' },
     { id: 'apostolic', name: 'Prayers of the apostles' },
