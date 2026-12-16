@@ -372,14 +372,21 @@ function showTool(tool) {
         initPrayerSheet();
     } else if (tool === 'prayer-time') {
         initPrayerTime();
+    } else if (tool === 'persecuted') {
+        renderPersecutedPrayer();
     }
     syncPrayerTimeChrome(tool);
     placeTranslationPicker(tool);
     var back = document.querySelector('#' + tool + '-content .prayer-banner-back');
-    if (back && !prayerTimeOrigin) {
-        var toLibrary = homeView === 'library';
-        back.textContent = toLibrary ? '\u2190 All tools' : '\u2190 Today';
-        back.setAttribute('aria-label', toLibrary ? 'Back to all tools' : 'Back to Today');
+    if (back) {
+        if (prayerTimeOrigin) {
+            back.textContent = '\u2190';
+            back.setAttribute('aria-label', 'Back to Prayer Time');
+        } else {
+            var toLibrary = homeView === 'library';
+            back.textContent = toLibrary ? '\u2190 All tools' : '\u2190 Today';
+            back.setAttribute('aria-label', toLibrary ? 'Back to all tools' : 'Back to Today');
+        }
     }
     armFlowNavigation();
     updateFlowChrome();
@@ -1625,10 +1632,11 @@ function renderToday() {
         title.className = 'today-step-name';
         title.textContent = name;
         copy.appendChild(title);
-        if (isDone) {
+        var prayerHint = step.tool === 'persecuted' ? opendoorsHint() : '';
+        if (prayerHint || isDone) {
             var hint = document.createElement('span');
-            hint.className = 'today-step-hint';
-            hint.textContent = 'Done';
+            hint.className = 'today-step-hint' + (prayerHint ? ' is-prayer' : '');
+            hint.textContent = prayerHint || 'Done';
             copy.appendChild(hint);
         }
         button.appendChild(num);
@@ -1646,6 +1654,7 @@ function renderToday() {
 }
 
 function initHome() {
+    ensurePersecutedStep();
     renderToday();
     showHomeView('today');
     var all = document.getElementById('show-all-tools');
@@ -2520,6 +2529,7 @@ function defaultPrayerTime() {
         steps: [
             { id: 'pt-adoration', tool: 'adoration' },
             { id: 'pt-daily', tool: 'affirmation' },
+            { id: 'pt-persecuted', tool: 'persecuted' },
             { id: 'pt-list', tool: 'prayer-sheet' }
         ]
     };
@@ -2599,7 +2609,12 @@ function renderPrayerTime() {
         open.setAttribute('data-action', 'open-step');
         open.setAttribute('data-id', step.id);
         open.setAttribute('aria-label', prayerTimeOpened[step.id] ? name + ', opened' : 'Open ' + name);
-        open.appendChild(sheetEl('span', null, name));
+        var copy = sheetEl('span', 'ptime-copy');
+        copy.appendChild(sheetEl('span', null, name));
+        if (step.tool === 'persecuted' && opendoorsHint()) {
+            copy.appendChild(sheetEl('span', 'ptime-hint', opendoorsHint()));
+        }
+        open.appendChild(copy);
         if (prayerTimeOpened[step.id]) {
             var tick = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
             tick.setAttribute('class', 'ptime-opened');
@@ -2739,6 +2754,425 @@ function initPrayerTime() {
     }
     prayerTimeEditing = false;
     renderPrayerTime();
+}
+
+function ensurePersecutedStep() {
+    try {
+        if (localStorage.getItem('prayerTimePersecutedStep') === '1') return;
+        var data = loadPrayerTime();
+        localStorage.setItem('prayerTimePersecutedStep', '1');
+        if (data.steps.some(function(step) { return step.tool === 'persecuted'; })) return;
+        data.steps.push({ id: prayerTimeNewId(), tool: 'persecuted' });
+        localStorage.setItem(PRAYER_TIME_KEY, JSON.stringify(data));
+    } catch (e) {}
+}
+
+// ── Open Doors daily prayer ─────────────────────────────────────────────────
+// The bi-monthly guide is a PDF on opendoors.org.nz. The file itself allows
+// cross-origin reads, so the app downloads it, reads today's entry, and
+// keeps the text for the rest of that guide.
+
+var OPENDOORS_KEY = 'opendoorsGuide';
+var OPENDOORS_MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+var OPENDOORS_WIN = {
+    128: '\u20AC', 130: '\u201A', 131: '\u0192', 132: '\u201E', 133: '\u2026', 134: '\u2020', 135: '\u2021',
+    136: '\u02C6', 137: '\u2030', 138: '\u0160', 139: '\u2039', 140: '\u0152', 142: '\u017D',
+    145: '\u2018', 146: '\u2019', 147: '\u201C', 148: '\u201D', 149: '\u2022', 150: '\u2013', 151: '\u2014',
+    152: '\u02DC', 153: '\u2122', 154: '\u0161', 155: '\u203A', 156: '\u0153', 158: '\u017E', 159: '\u0178'
+};
+var opendoorsToday = { status: 'loading', text: '', label: '', url: '' };
+var opendoorsLoad = null;
+
+function opendoorsIso(date) {
+    var month = String(date.getMonth() + 1);
+    var day = String(date.getDate());
+    if (month.length < 2) month = '0' + month;
+    if (day.length < 2) day = '0' + day;
+    return date.getFullYear() + '-' + month + '-' + day;
+}
+
+function opendoorsHint() {
+    if (!opendoorsToday || opendoorsToday.status !== 'ready' || !opendoorsToday.text) return '';
+    var text = opendoorsToday.text;
+    if (text.length <= 140) return text;
+    var cut = text.slice(0, 137);
+    var lastSpace = cut.lastIndexOf(' ');
+    if (lastSpace > 80) cut = cut.slice(0, lastSpace);
+    return cut + '\u2026';
+}
+
+function opendoorsWinAnsi(code) {
+    return OPENDOORS_WIN[code] || String.fromCharCode(code);
+}
+
+function opendoorsPdfString(bytes, start) {
+    var chars = [];
+    var i = start + 1;
+    while (i < bytes.length) {
+        var c = bytes[i];
+        if (c === 92) {
+            i += 1;
+            if (i >= bytes.length) break;
+            var n = bytes[i];
+            if (n === 110) { chars.push('\n'); i += 1; }
+            else if (n === 114) { chars.push('\r'); i += 1; }
+            else if (n === 116) { chars.push('\t'); i += 1; }
+            else if (n === 98 || n === 102) { i += 1; }
+            else if (n === 40 || n === 41 || n === 92) { chars.push(String.fromCharCode(n)); i += 1; }
+            else if (n === 10 || n === 13) {
+                i += 1;
+                if (n === 13 && bytes[i] === 10) i += 1;
+            } else if (n >= 48 && n <= 55) {
+                var oct = String.fromCharCode(n);
+                i += 1;
+                for (var k = 0; k < 2; k++) {
+                    if (i < bytes.length && bytes[i] >= 48 && bytes[i] <= 55) {
+                        oct += String.fromCharCode(bytes[i]);
+                        i += 1;
+                    }
+                }
+                chars.push(opendoorsWinAnsi(parseInt(oct, 8)));
+            } else {
+                chars.push(String.fromCharCode(n));
+                i += 1;
+            }
+        } else if (c === 41) {
+            i += 1;
+            break;
+        } else {
+            chars.push(opendoorsWinAnsi(c));
+            i += 1;
+        }
+    }
+    return { text: chars.join(''), next: i };
+}
+
+function opendoorsRuns(bytes, font) {
+    var runs = [];
+    font = font || '';
+    var i = 0;
+    while (i < bytes.length) {
+        if (bytes[i] === 47 && bytes[i + 1] === 84 && bytes[i + 2] === 49 && bytes[i + 3] === 95) {
+            var num = '';
+            var j = i + 4;
+            while (j < bytes.length && bytes[j] >= 48 && bytes[j] <= 57) {
+                num += String.fromCharCode(bytes[j]);
+                j += 1;
+            }
+            font = 'T1_' + num;
+            i = j;
+            continue;
+        }
+        if (bytes[i] === 40) {
+            var parsed = opendoorsPdfString(bytes, i);
+            runs.push({ font: font, text: parsed.text });
+            i = parsed.next;
+            continue;
+        }
+        i += 1;
+    }
+    return { runs: runs, font: font };
+}
+
+function opendoorsClean(text) {
+    return text
+        .replace(/\s*Prayer Guide\s*/g, ' ')
+        .replace(/\s*(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{4}\s+[\u2014\u2013-]\s+(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{4}/g, ' ')
+        .replace(/\s*\*Names changed[\s\S]*$/i, '')
+        .replace(/\s*Join us for the[\s\S]*$/i, '')
+        .replace(/\s*[“"][^”"]{20,}[”"]\s+(?:Luke|Isaiah|Psalm|Matthew|Proverbs|John|Romans)\s+\d+:\d+.*$/, '')
+        .replace(/\s+([”’])/g, '$1')
+        .replace(/([“‘])\s+/g, '$1')
+        .replace(/([’'])\s+([a-z])/g, '$1$2')
+        .replace(/\s+(?:Colombia|Myanmar|Mexico|India|Bhutan|China|North Korea|Laos|Syria|Iran|Iraq|Nepal|Vietnam|Afghanistan|Bangladesh)\s*$/, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+}
+
+function opendoorsDays(runs) {
+    var days = [];
+    var current = null;
+    var buf = [];
+    function flush() {
+        if (!current) return;
+        var text = opendoorsClean(buf.join(''));
+        if (text) days.push({ day: current, text: text });
+        buf = [];
+    }
+    runs.forEach(function(run) {
+        if (run.font === 'T1_0' && /^\d{2}$/.test(run.text)) {
+            var n = parseInt(run.text, 10);
+            if (n >= 1 && n <= 31) {
+                flush();
+                current = n;
+                return;
+            }
+        }
+        if (current) {
+            var prev = buf.length ? buf[buf.length - 1] : '';
+            var next = run.text;
+            if (prev && next && !/\s$/.test(prev) && !/^\s/.test(next) && !/^[,.;:’')\]]/.test(next) && !(/[A-Za-z0-9]$/.test(prev) && /^[a-z]/.test(next))) {
+                buf.push(' ');
+            }
+            buf.push(next);
+        }
+    });
+    flush();
+    return days;
+}
+
+function opendoorsSpanFromRuns(runs) {
+    var joined = runs.map(function(run) { return run.text; }).join('\n');
+    var match = joined.match(/(January|February|March|April|May|June|July|August|September|October|November|December)\s+(\d{4})\s+[\u2014\u2013-]\s+(January|February|March|April|May|June|July|August|September|October|November|December)\s+(\d{4})/);
+    if (!match) return null;
+    return {
+        startName: match[1],
+        startYear: parseInt(match[2], 10),
+        endName: match[3],
+        endYear: parseInt(match[4], 10)
+    };
+}
+
+function opendoorsDateMap(days, span) {
+    var startMonth = OPENDOORS_MONTHS.indexOf(span.startName);
+    if (startMonth < 0) return {};
+    var cursor = new Date(span.startYear, startMonth, 1);
+    var map = {};
+    days.forEach(function(entry) {
+        if (entry.day === 1 && cursor.getDate() !== 1) {
+            cursor = new Date(cursor.getFullYear(), cursor.getMonth() + 1, 1);
+        } else if (entry.day !== cursor.getDate()) {
+            cursor = new Date(cursor.getFullYear(), cursor.getMonth(), entry.day);
+        }
+        map[opendoorsIso(cursor)] = entry.text;
+        cursor.setDate(cursor.getDate() + 1);
+    });
+    return map;
+}
+
+function opendoorsLatin1(bytes) {
+    var parts = [];
+    for (var i = 0; i < bytes.length; i += 8192) {
+        parts.push(String.fromCharCode.apply(null, bytes.subarray(i, Math.min(i + 8192, bytes.length))));
+    }
+    return parts.join('');
+}
+
+function opendoorsObjects(latin) {
+    var positions = {};
+    var re = /(?:^|\r|\n)(\d+) 0 obj\r<</g;
+    var match;
+    while ((match = re.exec(latin))) {
+        positions[match[1]] = match.index + match[0].length - 2;
+    }
+    return positions;
+}
+
+function opendoorsStream(bytes, latin, objPos) {
+    var streamAt = latin.indexOf('stream', objPos);
+    if (streamAt < 0) return null;
+    var header = latin.slice(objPos, streamAt);
+    if (header.indexOf('FlateDecode') < 0 || header.indexOf('ASCII85Decode') >= 0) return null;
+    var dataAt = streamAt + 6;
+    if (latin.charCodeAt(dataAt) === 13 && latin.charCodeAt(dataAt + 1) === 10) dataAt += 2;
+    else if (latin.charCodeAt(dataAt) === 10 || latin.charCodeAt(dataAt) === 13) dataAt += 1;
+    var end = latin.indexOf('endstream', dataAt);
+    if (end < 0) return null;
+    var rawEnd = end;
+    if (latin.charCodeAt(rawEnd - 1) === 10) rawEnd -= 1;
+    if (latin.charCodeAt(rawEnd - 1) === 13) rawEnd -= 1;
+    return bytes.subarray(dataAt, rawEnd);
+}
+
+async function opendoorsInflate(bytes) {
+    if (typeof opendoorsInflateOverride === 'function') return opendoorsInflateOverride(bytes);
+    async function inflate(format, data) {
+        var stream = new Blob([data]).stream().pipeThrough(new DecompressionStream(format));
+        return new Uint8Array(await new Response(stream).arrayBuffer());
+    }
+    try {
+        return await inflate('deflate', bytes);
+    } catch (e) {
+        return inflate('deflate-raw', bytes.subarray(2, Math.max(2, bytes.length - 4)));
+    }
+}
+
+async function opendoorsParsePdf(bytes) {
+    var latin = opendoorsLatin1(bytes);
+    var positions = opendoorsObjects(latin);
+    var kids = latin.match(/\/Count\s+\d+\/Kids\[([^\]]+)\]\/Type\/Pages/);
+    if (!kids) return null;
+    var pageIds = [];
+    var pageRe = /(\d+)\s+0\s+R/g;
+    var pageMatch;
+    while ((pageMatch = pageRe.exec(kids[1]))) pageIds.push(pageMatch[1]);
+    var runs = [];
+    var font = '';
+    for (var p = 0; p < pageIds.length; p++) {
+        var dictEnd = latin.indexOf('endobj', positions[pageIds[p]] || 0);
+        var dict = latin.slice(positions[pageIds[p]] || 0, dictEnd);
+        var contentIds = [];
+        var array = dict.match(/\/Contents\[([^\]]+)\]/);
+        if (array) {
+            var contentRe = /(\d+)\s+0\s+R/g;
+            var contentMatch;
+            while ((contentMatch = contentRe.exec(array[1]))) contentIds.push(contentMatch[1]);
+        } else {
+            var single = dict.match(/\/Contents\s+(\d+)\s+0\s+R/);
+            if (single) contentIds.push(single[1]);
+        }
+        for (var c = 0; c < contentIds.length; c++) {
+            var pos = positions[contentIds[c]];
+            if (pos == null) continue;
+            var raw = opendoorsStream(bytes, latin, pos);
+            if (!raw) continue;
+            try {
+                var extracted = opendoorsRuns(await opendoorsInflate(raw), font);
+                font = extracted.font;
+                runs = runs.concat(extracted.runs);
+            } catch (e) {}
+        }
+    }
+    var span = opendoorsSpanFromRuns(runs);
+    var days = opendoorsDays(runs);
+    if (!span || !days.length) return null;
+    return { span: span, days: opendoorsDateMap(days, span) };
+}
+
+function opendoorsGuideUrls(date) {
+    var month = date.getMonth();
+    var year = date.getFullYear();
+    var startMonth = month;
+    var startYear = year;
+    if (month === 0) {
+        startMonth = 11;
+        startYear = year - 1;
+    } else if (month % 2 === 0) {
+        startMonth = month - 1;
+    }
+    var endMonth = (startMonth + 1) % 12;
+    var file = 'Open-Doors-Prayer-Guide-' + OPENDOORS_MONTHS[startMonth] + '-' + OPENDOORS_MONTHS[endMonth] + '.pdf';
+    var urls = [];
+    [-1, -2, 0, 1].forEach(function(delta) {
+        var folderMonth = startMonth + delta;
+        var folderYear = startYear;
+        while (folderMonth < 0) { folderMonth += 12; folderYear -= 1; }
+        while (folderMonth > 11) { folderMonth -= 12; folderYear += 1; }
+        var folder = folderYear + '/' + (folderMonth < 9 ? '0' : '') + (folderMonth + 1);
+        var url = 'https://opendoors.org.nz/wp-content/uploads/' + folder + '/' + file;
+        if (urls.indexOf(url) === -1) urls.push(url);
+    });
+    return urls;
+}
+
+function readOpenDoorsCache() {
+    try {
+        var saved = JSON.parse(localStorage.getItem(OPENDOORS_KEY));
+        if (!saved || !saved.days) return null;
+        return saved;
+    } catch (e) {
+        return null;
+    }
+}
+
+function opendoorsEntryFor(saved, date) {
+    if (!saved || !saved.days) return '';
+    return saved.days[opendoorsIso(date)] || '';
+}
+
+function hydrateOpenDoorsFromCache() {
+    var saved = readOpenDoorsCache();
+    var text = opendoorsEntryFor(saved, new Date());
+    if (!text) return;
+    opendoorsToday = {
+        status: 'ready',
+        text: text,
+        label: '',
+        url: saved.url || ''
+    };
+}
+
+function renderPersecutedPrayer() {
+    var dateEl = document.getElementById('persecuted-date');
+    var prayerEl = document.getElementById('persecuted-prayer');
+    var link = document.getElementById('persecuted-guide');
+    if (!prayerEl) return;
+    if (dateEl) {
+        dateEl.textContent = new Date().toLocaleDateString('en-NZ', {
+            weekday: 'long',
+            day: 'numeric',
+            month: 'long'
+        });
+    }
+    if (opendoorsToday.status === 'ready' && opendoorsToday.text) {
+        prayerEl.textContent = opendoorsToday.text;
+    } else if (opendoorsToday.status === 'error') {
+        prayerEl.textContent = 'Today\u2019s prayer could not be loaded. The guide is still available below.';
+    } else {
+        prayerEl.textContent = 'Loading today\u2019s prayer from the Open Doors guide\u2026';
+    }
+    if (link && opendoorsToday.url) link.href = opendoorsToday.url;
+}
+
+function opendoorsShow(entry) {
+    opendoorsToday = entry;
+    renderPersecutedPrayer();
+    var today = document.getElementById('today-view');
+    if (today && !today.hidden) renderToday();
+    var time = document.getElementById('prayer-time-content');
+    if (time && time.classList.contains('active') && !prayerTimeEditing) renderPrayerTime();
+}
+
+async function loadOpenDoorsPrayer() {
+    if (opendoorsLoad) return opendoorsLoad;
+    opendoorsLoad = (async function() {
+        var today = new Date();
+        var cached = opendoorsEntryFor(readOpenDoorsCache(), today);
+        if (cached) {
+            opendoorsShow({
+                status: 'ready',
+                text: cached,
+                label: '',
+                url: (readOpenDoorsCache() || {}).url || ''
+            });
+            return;
+        }
+        var urls = opendoorsGuideUrls(today);
+        var pdf = null;
+        for (var i = 0; i < urls.length; i++) {
+            try {
+                var response = await fetch(urls[i]);
+                if (!response.ok) continue;
+                var type = response.headers.get('content-type') || '';
+                if (type.indexOf('pdf') < 0 && type.indexOf('octet-stream') < 0) continue;
+                pdf = { url: urls[i], bytes: new Uint8Array(await response.arrayBuffer()) };
+                break;
+            } catch (e) {}
+        }
+        if (!pdf) {
+            opendoorsShow({ status: 'error', text: '', label: '', url: '' });
+            return;
+        }
+        var parsed = await opendoorsParsePdf(pdf.bytes);
+        var text = parsed && parsed.days[opendoorsIso(today)];
+        if (!text) {
+            opendoorsShow({ status: 'error', text: '', label: '', url: pdf.url });
+            return;
+        }
+        try {
+            localStorage.setItem(OPENDOORS_KEY, JSON.stringify({
+                url: pdf.url,
+                saved: new Date().toISOString(),
+                days: parsed.days
+            }));
+        } catch (e) {}
+        opendoorsShow({ status: 'ready', text: text, label: '', url: pdf.url });
+    })();
+    try {
+        await opendoorsLoad;
+    } finally {
+        opendoorsLoad = null;
+    }
 }
 
 // ── Scroll past the end to continue ─────────────────────────────────────────
@@ -3108,6 +3542,10 @@ document.addEventListener('DOMContentLoaded', function() {
 
         // Load daily content based on day of year (guarantees cycling through all content)
         loadDailyContent();
+        hydrateOpenDoorsFromCache();
+        renderPersecutedPrayer();
+        if (opendoorsToday && opendoorsToday.status === 'ready') renderToday();
+        loadOpenDoorsPrayer();
 
         // Update header subtitle with current translation
         updateHeaderSubtitle();
