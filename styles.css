@@ -211,14 +211,6 @@ body.dark-mode .app-header-logo {
     font-size: 13px;
 }
 
-.today-step-hint.is-prayer,
-.ptime-hint {
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-}
-
 .today-go {
     margin-left: auto;
     color: var(--accent);
@@ -1566,20 +1558,6 @@ body.dark-mode strong {
 }
 
 .ptime-step { margin: 0; }
-
-.ptime-copy {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    min-width: 0;
-}
-
-.ptime-hint {
-    color: var(--text-muted);
-    font-family: var(--font-ui);
-    font-size: 0.78em;
-    line-height: 1.35;
-}
 
 .ptime-open {
     width: 100%;

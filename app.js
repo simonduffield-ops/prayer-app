@@ -1632,11 +1632,10 @@ function renderToday() {
         title.className = 'today-step-name';
         title.textContent = name;
         copy.appendChild(title);
-        var prayerHint = step.tool === 'persecuted' ? opendoorsHint() : '';
-        if (prayerHint || isDone) {
+        if (isDone) {
             var hint = document.createElement('span');
-            hint.className = 'today-step-hint' + (prayerHint ? ' is-prayer' : '');
-            hint.textContent = prayerHint || 'Done';
+            hint.className = 'today-step-hint';
+            hint.textContent = 'Done';
             copy.appendChild(hint);
         }
         button.appendChild(num);
@@ -2609,12 +2608,7 @@ function renderPrayerTime() {
         open.setAttribute('data-action', 'open-step');
         open.setAttribute('data-id', step.id);
         open.setAttribute('aria-label', prayerTimeOpened[step.id] ? name + ', opened' : 'Open ' + name);
-        var copy = sheetEl('span', 'ptime-copy');
-        copy.appendChild(sheetEl('span', null, name));
-        if (step.tool === 'persecuted' && opendoorsHint()) {
-            copy.appendChild(sheetEl('span', 'ptime-hint', opendoorsHint()));
-        }
-        open.appendChild(copy);
+        open.appendChild(sheetEl('span', null, name));
         if (prayerTimeOpened[step.id]) {
             var tick = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
             tick.setAttribute('class', 'ptime-opened');
@@ -2789,16 +2783,6 @@ function opendoorsIso(date) {
     if (month.length < 2) month = '0' + month;
     if (day.length < 2) day = '0' + day;
     return date.getFullYear() + '-' + month + '-' + day;
-}
-
-function opendoorsHint() {
-    if (!opendoorsToday || opendoorsToday.status !== 'ready' || !opendoorsToday.text) return '';
-    var text = opendoorsToday.text;
-    if (text.length <= 140) return text;
-    var cut = text.slice(0, 137);
-    var lastSpace = cut.lastIndexOf(' ');
-    if (lastSpace > 80) cut = cut.slice(0, lastSpace);
-    return cut + '\u2026';
 }
 
 function opendoorsWinAnsi(code) {
