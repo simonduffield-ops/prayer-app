@@ -370,6 +370,8 @@ function showTool(tool) {
         initMeditationQuestions();
     } else if (tool === 'prayer-sheet') {
         initPrayerSheet();
+    } else if (tool === 'bible-reading') {
+        initBibleReading();
     } else if (tool === 'prayer-time') {
         initPrayerTime();
     } else if (tool === 'persecuted') {
@@ -1831,6 +1833,7 @@ function dismissUpdateNotification() {
 // Tile grid order (persisted between sessions)
 const TILE_ORDER_KEY = 'tileOrder';
 const DEFAULT_TILE_ORDER = [
+    'bible-reading',
     'daily',
     'affirmation',
     'prayer-time',
@@ -2493,6 +2496,7 @@ function initPrayerSheet() {
 
 var PRAYER_TIME_KEY = 'prayerTime';
 var PRAYER_TIME_TOOLS = [
+    { id: 'bible-reading', name: 'Bible reading' },
     { id: 'daily', name: 'Daily' },
     { id: 'affirmation', name: 'Daily prayer' },
     { id: 'memory-verses', name: 'Memory verses' },

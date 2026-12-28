@@ -1717,3 +1717,162 @@ body.dark-mode .ptime-open:focus-visible {
 .flow-hint.is-rest { opacity: 0.72; }
 
 .flow-hint.is-ready { background: var(--accent-dark); }
+
+/* --- Bible reading --- */
+.bible-read-progress {
+    margin: 4px 0 18px;
+}
+
+.bible-read-progress-label {
+    margin: 0 0 8px;
+    color: var(--text-muted);
+    font-size: 13px;
+}
+
+.bible-read-track {
+    height: 6px;
+    border-radius: 99px;
+    background: var(--accent-bg);
+    overflow: hidden;
+}
+
+.bible-read-fill {
+    height: 100%;
+    width: 0;
+    background: var(--accent);
+    border-radius: 99px;
+}
+
+.bible-read-card {
+    padding: 4px 0 8px;
+}
+
+.bible-read-kicker {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 13px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.bible-read-title {
+    margin: 4px 0 16px;
+    font-size: 28px;
+    letter-spacing: -0.03em;
+    color: var(--text-primary);
+}
+
+.bible-read-note {
+    color: var(--text-secondary);
+    margin: 0 0 8px;
+}
+
+.bible-read-refs {
+    list-style: none;
+    margin: 0 0 20px;
+    padding: 0;
+}
+
+.bible-read-ref {
+    font-family: var(--font-serif);
+    font-size: 1.2em;
+    line-height: 1.45;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border-subtle);
+    color: var(--text-primary);
+}
+
+.bible-read-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 8px 0 12px;
+}
+
+.bible-read-complete {
+    min-height: 44px;
+    padding: 10px 18px;
+    font-size: 0.95em;
+}
+
+.bible-read-toggle {
+    display: block;
+    margin: 4px 0 0;
+    padding: 12px 0;
+}
+
+.bible-read-list {
+    margin: 0 0 12px;
+}
+
+.bible-read-week {
+    margin: 16px 0 6px;
+    font-size: 13px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    font-weight: 650;
+}
+
+.bible-read-row {
+    width: 100%;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    text-align: left;
+    background: transparent;
+    border: 0;
+    border-bottom: 1px solid var(--border-subtle);
+    padding: 12px 0;
+    font-family: var(--font-ui);
+    color: var(--text-primary);
+    cursor: pointer;
+}
+
+.bible-read-check {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    font-size: 13px;
+    font-weight: 650;
+    color: var(--accent);
+    background: var(--accent-bg);
+    flex: none;
+}
+
+.bible-read-row.is-done .bible-read-check {
+    background: var(--accent);
+    color: #fff;
+}
+
+.bible-read-row-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.bible-read-row-day {
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
+.bible-read-row-refs {
+    font-family: var(--font-serif);
+    font-size: 1em;
+    line-height: 1.4;
+}
+
+.bible-read-empty {
+    color: var(--text-secondary);
+    margin: 8px 0;
+}
+
+.bible-read-row:focus-visible,
+.bible-read-complete:focus-visible,
+.bible-read-toggle:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
