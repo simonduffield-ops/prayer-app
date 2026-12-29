@@ -1,9 +1,9 @@
-const CACHE_NAME = 'prayer-tools-v2.5.31';
+const CACHE_NAME = 'prayer-tools-v2.5.32';
 const urlsToCache = [
     './',
     './index.html',
     './styles.css',
-    './app.js?v=2.5.31',
+    './app.js?v=2.5.32',
     './bible-reading.js?v=2.5.31',
     './content.js?v=2.5.19',
     './styles.css?v=2.5.31',
